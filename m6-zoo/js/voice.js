@@ -8,7 +8,10 @@
      3. 音高一直有細小的飄動，尾巴慢慢散掉、微微往下掉。
      4. 每隻的腔室大小、氣聲多寡、起音快慢都不同，聽得出是不同隻。
    拿掉這個檔案就回到原本的聲音。要放在 sound.js 後面。全域名稱以 VO／vo 開頭。 */
-var VO = { buf: new Map(), max: 140, gen: new Map(), src: new Map() };
+var VO = { buf: new Map(), max: 140, gen: new Map(), src: new Map(), live: new Set() };
+/* 光語言要湊近才聽得清楚（2026-12-24 使用者）：一公里內是全音量，拉遠很快變小變悶，只剩一點點。說到一半鏡頭靠近也會跟著變大 */
+function voDist(j) { const c = j && typeof SEEN !== 'undefined' ? SEEN.get(j.id) : null; return c && EYEW ? Math.hypot(c.p[0] - EYEW[0], c.p[1] - EYEW[1], c.p[2] - EYEW[2]) : 99999; }
+function voNear(j) { const d = Math.max(0, voDist(j) - 500 * ((j && j.k) || 1)); return 0.035 + 0.965 / (1 + Math.pow(d / 1150, 2.4)); }
 /* 這隻不說了（被搶走葉片、死掉、或改說別句）：還沒亮的光和還沒響的聲音一起取消 */
 function voCut(j) { VO.gen.set(j.id, (VO.gen.get(j.id) || 0) + 1); SD.q = SD.q.filter(e => e.j !== j); const q = VO.src.get(j.id); if (q) { for (const s of q) try { s.stop(); } catch (e) {} q.clear(); } }
 
@@ -89,12 +92,13 @@ if (voCall0) sdBioCall = function(j, f0, tOff, vol, sp, dur, style) {
   const s = a.createBufferSource(); s.buffer = buf;
   s.playbackRate.value = 1 + (Math.random() - 0.5) * 0.006;       /* 同一隻說兩次也不會一模一樣 */
   const lp = a.createBiquadFilter(); lp.type = 'lowpass'; lp.Q.value = 0.4; lp.frequency.value = Math.max(420, Math.min(4200, (far ? Math.min(700, sp.cut) : sp.cut * 1.35)));
-  const g = a.createGain(); g.gain.value = Math.min(0.46, vol * (style === 'head' ? 0.24 : style === 'alarm' ? 0.34 : far ? 0.22 : 0.40)) * (0.92 + 0.16 * Math.random());
+  const base = (style === 'head' ? 0.27 : style === 'alarm' ? 0.36 : far ? 0.16 : 0.50) * (0.92 + 0.16 * Math.random()), g = a.createGain(); g.gain.value = base * voNear(j);
+  const live = { j, g, lp, base, far }; VO.live.add(live);
   s.connect(lp); lp.connect(g); let o = g;
   if (a.createStereoPanner) { o = a.createStereoPanner(); o.pan.value = sp.pan; g.connect(o); }
   const dg = a.createGain(), wg = a.createGain(); dg.gain.value = far ? 0.20 : sp.dry; wg.gain.value = far ? 0.98 : Math.min(1, sp.wet * 1.15);
   o.connect(dg); dg.connect(SD.dry); o.connect(wg); wg.connect(SD.wet);
-  s.onended = () => { SD.activeN = Math.max(0, SD.activeN - 1); for (const n of [s, lp, g, o, dg, wg]) try { n.disconnect(); } catch (e) {} };
+  s.onended = () => { VO.live.delete(live); SD.activeN = Math.max(0, SD.activeN - 1); for (const n of [s, lp, g, o, dg, wg]) try { n.disconnect(); } catch (e) {} };
   if (!VO.src.has(jid)) VO.src.set(jid, new Set()); VO.src.get(jid).add(s); s.addEventListener('ended', () => { const q = VO.src.get(jid); if (q) q.delete(s); });
   s.start(Math.max(T, a.currentTime + 0.004));
   });
@@ -121,6 +125,7 @@ if (typeof sdStep === 'function' && typeof waMake === 'function') {
     for (const e of SD.q) if (e.j.st !== 'leaf') { voCut(e.j); break; }
     voStep0(dt); const a = SD.ac; if (!a || a.state !== 'running' || !SD.master) return;
     if (!VO.water) { VO.water = waMake(a, SD.master, SD.wet); VO.water.live(); }
-    const lv = performance.now() / 1000 < SD.fullLockUntil ? 0.36 : 0.50; if (VO.wl !== lv) { VO.water.level(lv, VO.wl ? 1.2 : 3); VO.wl = lv; } VO.water.on = SD.on;
+    for (const v of VO.live) { const n = voNear(v.j), t = a.currentTime; v.g.gain.setTargetAtTime(v.base * n, t, 0.12); if (!v.far) v.lp.frequency.setTargetAtTime(480 + 3700 * Math.min(1, n * 1.25), t, 0.12); }
+    const lv = 0.66; if (VO.wl !== lv) { VO.water.level(lv, VO.wl ? 1.2 : 3); VO.wl = lv; } VO.water.on = SD.on;
   };
 }

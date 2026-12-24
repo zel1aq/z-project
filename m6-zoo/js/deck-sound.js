@@ -8,11 +8,11 @@
   const start = () => {
     if (D.a) { if (D.a.state === 'suspended') D.a.resume(); return; }
     const a = D.a = new (window.AudioContext || window.webkitAudioContext)(); D.out = a.createDynamicsCompressor(); D.out.threshold.value = -14; D.out.ratio.value = 3; D.m = a.createGain(); D.m.gain.value = 1; D.out.connect(D.m); D.m.connect(a.destination);
-    D.w = waMake(a, D.out); D.w.level(0.34, 4); D.w.live();
+    D.w = waMake(a, D.out); D.w.level(0.36, 4); D.w.live();
     BODY.forEach((B, q) => { if (VOX[q]) for (const d of B.say) if (d >= 0) tone(VOX[q], NOTE(d + 1, B.n), () => {}); });   /* 先算好 */
   };
   const lat = () => Math.min(0.35, (D.a.outputLatency || 0) + (D.a.baseLatency || 0));
-  const play = (v, f, lead) => tone(v, f, buf => { const a = D.a, s = a.createBufferSource(), g = a.createGain(), p = a.createStereoPanner(), w = a.createGain(); s.buffer = buf; g.gain.value = v.vol; p.pan.value = v.pan; w.gain.value = 0.42; s.connect(g); g.connect(p); p.connect(D.out); p.connect(w); w.connect(D.w.wet); s.start(a.currentTime + Math.max(0, lead)); });
+  const play = (v, f, lead) => tone(v, f, buf => { const a = D.a, s = a.createBufferSource(), g = a.createGain(), p = a.createStereoPanner(), w = a.createGain(); s.buffer = buf; g.gain.value = v.vol * (D.hov == null ? 0.85 : D.hov === v.n ? 1.4 : 0.3); p.pan.value = v.pan; w.gain.value = 0.42; s.connect(g); g.connect(p); p.connect(D.out); p.connect(w); w.connect(D.w.wet); s.start(a.currentTime + Math.max(0, lead)); });
   D.log = [];
   const step = () => {
     requestAnimationFrame(step); if (!D.a || D.a.state !== 'running') return;
@@ -26,6 +26,8 @@
   };
   /* 換了數字：先把新的那幾聲算好 */
   addEventListener('langword', () => { if (D.a) BODY.forEach((B, q) => { if (VOX[q]) for (const d of B.say) if (d >= 0) tone(VOX[q], NOTE(d + 1, B.n), () => {}); }); });
+  /* 滑鼠移到哪一隻上面，就像湊過去聽，那隻變大聲 */
+  addEventListener('pointermove', e => { const c = document.querySelector('#lang').getBoundingClientRect(), q = Math.floor((e.clientX - c.left) / c.width * 4); D.hov = S[i].id === 's7' && e.clientY > c.top && e.clientY < c.bottom && VOX[q] ? VOX[q].n : null; });
   const flip = () => { D.on = !D.on; btn(); start(); };
   addEventListener('pointerdown', start); addEventListener('keydown', e => { start(); if ((e.key === 'm' || e.key === 'M') && !e.ctrlKey && !e.metaKey && !e.altKey && !(document.activeElement && (document.activeElement.isContentEditable || /^(INPUT|SELECT)$/.test(document.activeElement.tagName)))) flip(); });
   document.querySelector('#snd').onclick = e => { e.stopPropagation(); flip(); }; btn(); requestAnimationFrame(step); window.DECKSND = D;

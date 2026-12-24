@@ -15,7 +15,7 @@ function waIR(a, sec) {   /* 封閉湖的迴響：又長又悶 */
 }
 function waMake(a, out, wet) {
   const W = { a, bus: a.createGain(), wet, timers: [], on: true }, g = v => { const x = a.createGain(); x.gain.value = v; return x; };
-  W.bus.gain.value = 0; W.bus.connect(out);
+  W.bus.gain.value = 0; const lim = a.createDynamicsCompressor(); lim.threshold.value = -13; lim.knee.value = 10; lim.ratio.value = 10; lim.attack.value = 0.02; lim.release.value = 0.4; W.bus.connect(lim); lim.connect(out);   /* 開大聲也不會爆音 */
   if (!wet) { const cv = a.createConvolver(); cv.buffer = waIR(a, 6.5); W.wet = g(1.0); W.wet.connect(cv); cv.connect(W.bus); }
   const n = Math.floor(a.sampleRate * 9), nb = a.createBuffer(2, n, a.sampleRate), X = Math.floor(a.sampleRate * 0.4);
   for (let c = 0; c < 2; c++) { const d = nb.getChannelData(c), t = new Float32Array(n + X); let b0 = 0, b1 = 0, b2 = 0; for (let i = 0; i < n + X; i++) { const w = Math.random() * 2 - 1; b0 = 0.997 * b0 + w * 0.05; b1 = 0.963 * b1 + w * 0.11; b2 = 0.57 * b2 + w * 0.32; t[i] = (b0 + b1 + b2) * 0.55; } for (let i = 0; i < n; i++) { const k = i < X ? i / X : 1; d[i] = t[i] * Math.sqrt(k) + (i < X ? t[n + i] * Math.sqrt(1 - k) : 0); } }
