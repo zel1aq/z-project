@@ -8,6 +8,8 @@ var MP = { on: false, made: false, hover: null, t0: 0, last: 0, tick: 0, n: {} }
 (function() {
   const css = document.createElement('style');
   css.textContent = `
+  /* 第一下點擊會打開聲音，那顆字變短，整排按鈕會往右滑，點下去就落空。寬度固定住就不會動 */
+  #exBar #sdBtn{min-width:calc(7em + 7 * .1em + 26px)!important;justify-content:center;box-sizing:border-box}#exBar #exAutoBtn{min-width:calc(4em + 30px);justify-content:center;box-sizing:border-box}
   #mpBox{position:fixed;inset:0;z-index:30;background:#040a18;opacity:0;visibility:hidden;transition:opacity .45s,visibility .45s;overflow:hidden;color:#d8e7f6}
   #mpBox.on{opacity:1;visibility:visible}
   #mpBox canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
