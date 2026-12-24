@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>IceCore</title>
+  <link rel="icon" href="data:,">
+  <style>
+    @font-face{font-family:"Ioskeley Mono";src:url("./m4-population/fonts/IoskeleyMono-Light.woff2") format("woff2");font-weight:300;font-style:normal;font-display:swap}
+    @font-face{font-family:"Ioskeley Mono";src:url("./m4-population/fonts/IoskeleyMono-Regular.woff2") format("woff2");font-weight:400;font-style:normal;font-display:swap}
+    @font-face{font-family:"Ioskeley Mono";src:url("./m4-population/fonts/IoskeleyMono-Medium.woff2") format("woff2");font-weight:500;font-style:normal;font-display:swap}
+    *{box-sizing:border-box}
+    html,body{margin:0;padding:0;overflow:hidden;background:#020610;color:#dce8ff;font-family:"Ioskeley Mono","Noto Sans TC",system-ui,sans-serif;user-select:none}
+    canvas{display:block;position:fixed;inset:0;width:100vw;height:100vh}
+    button,#hud,#ui{display:none!important}
+    :root{--sans:"Ioskeley Mono","Noto Sans TC",system-ui,sans-serif;--serif:"Ioskeley Mono","Noto Serif TC",serif;--mono:"Ioskeley Mono",Consolas,monospace}
+
+    /* 統一展出層：純藍白、極簡觀測儀表，靜止 4 秒自動淡出成純畫面 */
+    #exLayer{position:fixed;inset:0;z-index:10;pointer-events:none}
+    #exTop{position:fixed;left:28px;top:24px;font:300 12px/1.6 var(--mono);letter-spacing:.14em;color:rgba(205,224,248,.52);text-shadow:0 0 10px #020610;transition:opacity .9s}
+    #exTop b{font-family:var(--mono);font-weight:400;font-size:15px;letter-spacing:.26em;color:rgba(232,242,255,.86);margin-right:14px}
+
+    /* 左下角極簡標本／地景標記 */
+    #exTag{position:fixed;left:28px;bottom:28px;max-width:360px;opacity:0;transform:translateY(4px);transition:opacity .7s,transform .7s;text-shadow:0 0 10px #020610}
+    #exTag.on{opacity:1;transform:translateY(0)}
+    #exTag b{display:block;font:400 15px/1.4 var(--serif);letter-spacing:.12em;color:#eef6ff}
+    #exTag span{display:block;margin-top:3px;font:300 11.5px/1.5 var(--mono);letter-spacing:.06em;color:rgba(190,214,246,.68)}
+
+    /* 右下角控制列（細框鈕，靜止自動隱藏） */
+    #exBar{position:fixed;right:26px;bottom:24px;display:flex;gap:8px;pointer-events:auto;transition:opacity .9s}
+    #exBar .exBtn{display:inline-flex!important;align-items:center;gap:5px;padding:7px 12px;background:rgba(4,10,24,.48);border:1px solid rgba(200,224,255,.22);color:rgba(216,232,252,.78);font:300 12px/1 var(--sans);letter-spacing:.08em;cursor:pointer;backdrop-filter:blur(6px);transition:border-color .25s,color .25s,background .25s}
+    #exBar .exBtn:hover{color:#fff;border-color:rgba(225,240,255,.55);background:rgba(12,24,52,.65)}
+    #exBar .exBtn.on{color:#fff;border-color:rgba(225,240,255,.65);background:rgba(28,54,108,.45)}
+
+    /* 可收合五區演化數據面板 */
+    #exStats{position:fixed;right:26px;bottom:70px;width:300px;padding:14px 16px;background:rgba(4,10,24,.76);border:1px solid rgba(200,224,255,.18);backdrop-filter:blur(8px);font:300 12px/1.6 var(--sans);color:rgba(208,224,248,.78);pointer-events:auto;display:none}
+    #exStats.on{display:block}
+    #exStats .hd{display:flex;justify-content:space-between;font:400 13px var(--serif);color:#eef6ff;margin-bottom:8px;letter-spacing:.1em}
+    #exStats .hd span{font:300 11px var(--mono);color:rgba(186,212,245,.6)}
+    #exStats table{width:100%;border-collapse:collapse;font:300 11.5px/1.65 var(--mono);margin-top:6px}
+    #exStats th{text-align:left;font-weight:400;color:rgba(186,212,245,.55);padding:1px 0}
+    #exStats td{text-align:right;padding:1px 0;color:#dcecff}
+    #exStats .sub{margin-top:8px;font-size:11px;color:rgba(180,206,240,.52)}
+
+    /* 外星訪客互動層（開啟「訪客」模式時才浮現，不遮擋湖景） */
+    #icvCanvas{position:fixed;inset:0;z-index:6;pointer-events:none;width:100vw;height:100vh}
+    #icvWho{position:fixed;left:0;right:0;top:24px;text-align:center;z-index:11;font:300 12px/1.6 var(--mono);letter-spacing:.14em;color:rgba(205,224,248,.68);text-shadow:0 0 10px #020610;pointer-events:none;opacity:0;transition:opacity .6s}
+    #icvWho.on{opacity:1}
+    #icvSay{position:fixed;left:0;right:0;bottom:76px;text-align:center;z-index:11;padding:0 24px;pointer-events:none;opacity:0;transition:opacity .9s;text-shadow:0 0 12px #020610}
+    #icvSay.on{opacity:1}
+    #icvSay b{display:block;font:400 14.5px/1.7 var(--serif);letter-spacing:.14em;color:rgba(236,244,255,.88)}
+    #icvSay span{display:block;margin-top:4px;font:300 11px/1.6 var(--sans);letter-spacing:.06em;color:rgba(186,210,240,.56)}
+
+    body.exidle #exBar{opacity:0;pointer-events:none}
+    body.exidle #exTop{opacity:.38}
+    @media (max-width:640px){
+      #exTop{left:16px;top:16px}
+      #exTag{left:16px;bottom:72px;max-width:calc(100vw - 32px)}
+      #exBar{right:14px;bottom:14px;flex-wrap:wrap;justify-content:flex-end;gap:6px}
+      #exBar .exBtn{padding:6px 10px;font-size:11.5px}
+    }
+  </style>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@300;400;500&family=Noto+Serif+TC:wght@400;500&display=swap">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/p5.js/1.9.4/p5.min.js"></script>
+</head>
+<body>
+  <div id="exLayer">
+    <div id="exTop"><b>ICECORE</b><span id="exMeta">Y 0 · 0</span></div>
+    <div id="exTag"><b id="exT1"></b><span id="exT2"></span></div>
+    <div id="exStats"></div>
+    <div id="exBar">
+      <button type="button" class="exBtn on" id="exAutoBtn">自動導演</button>
+      <button type="button" class="exBtn" id="exSpdBtn">1×</button>
+      <button type="button" class="exBtn" id="exVisBtn">訪客</button>
+      <button type="button" class="exBtn" id="exStatBtn">族群</button>
+      <button type="button" class="exBtn" id="exFsBtn">全螢幕</button>
+    </div>
+  </div>
+  <canvas id="icvCanvas"></canvas>
+  <div id="icvWho"></div>
+  <div id="icvSay"><b>人類消失五百萬年後，第一個來到沃斯托克湖的是外星訪客，鏡頭前的你就是牠。</b><span>把手舉到鏡頭前，你就是湖裡那團不發光的影子。鏡頭畫面只在這台電腦上找手的位置，不顯示、不存檔、不上傳。</span></div>
+  <div id="ui">
+    <div id="chain"></div><div id="energy"></div><div id="line"></div><div id="log"></div><div id="place"></div>
+    <canvas id="depthc"></canvas><div id="dtext"></div><canvas id="mapc" width="150" height="300"></canvas>
+    <div id="start"><button id="go" type="button">START</button></div>
+  </div>
+  <!-- 統一版 IceCore：完整沃斯托克湖景、原版 M3 族群、Noise 流場湖雪與可切換外星訪客互動 -->
+  <script src="./m4-population/lake.js?v=20261130b"></script>
+  <script src="./m4-population/rules.js?v=20261208"></script>
+  <script src="./m3-creature/sketch.js"></script>
+  <script src="./m4-population/world3d.js?v=20261203c"></script>
+  <script src="./m4-population/npcmotion.js?v=8"></script>
+  <script src="./m4-population/cover.js?v=2"></script>
+  <script src="./m4-population/exhibit.js?v=14"></script>
+  <script src="./m5-habitat/flowfield.js?v=3"></script>
+  <script src="./icecore-visitor.js?v=1"></script>
+  <script src="./m5-habitat/sound.js?v=2"></script>
+</body>
+</html>
