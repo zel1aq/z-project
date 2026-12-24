@@ -8,7 +8,7 @@ var DR = { j: null, key: {}, v: [0, 0, 0], idle: 0, pull: [], q: [], busy: 0, t:
 (function() {
   const css = document.createElement('style');
   css.textContent = `
-  #drHud{position:fixed;left:clamp(24px,3vw,64px);bottom:clamp(28px,5vh,64px);z-index:12;pointer-events:none;opacity:0;transition:opacity .5s;text-shadow:0 0 14px #020610,0 0 4px #020610;max-width:min(940px,62vw)}
+  #drHud{position:fixed;left:clamp(24px,3vw,64px);bottom:clamp(28px,5vh,64px);z-index:12;pointer-events:none;opacity:0;transition:opacity .5s;text-shadow:0 0 14px #020610,0 0 4px #020610;max-width:min(1180px,62vw)}
   #drHud.on{opacity:1}
   #drHud b{display:block;font:500 clamp(20px,1.6vw,34px)/1.35 var(--serif);letter-spacing:.08em;color:#f2f8ff}
   #drHud p{margin:.5em 0 0;font:300 clamp(13px,1vw,20px)/1.9 var(--sans);letter-spacing:.04em;color:rgba(206,226,250,.86)}
@@ -24,13 +24,13 @@ var DR_NAME = { 1: '一葉', 4: '四葉', 16: '十六葉' };
 function drHud() {
   const j = DR.j; if (!j) return; const k = j.st + j.n; if (DR.hk === k) return; DR.hk = k;
   DR.el.b.textContent = '你現在是' + (j.st === 'leaf' ? DR_NAME[j.n] + '的星葉水母' : j.st === 'zero' ? '零葉水母' : '原絲水母');
-  const base = '<i>W A S D</i>游<i>空白</i>上<i>Z</i>下<i>Shift</i>衝刺';
+  const base = '<i>滑鼠</i>看方向<i>W A S D</i>游<i>空白</i>上<i>Z</i>下<i>Shift</i>衝刺';
   DR.el.p.innerHTML = base + (j.st === 'leaf' ? '<i>E</i>發光叫同伴' + (j.n < 16 ? '<i>F</i>融合升階' : '') : '') + '<i>Esc</i>離開<br>' +
     (j.st === 'leaf' ? '碰原絲水母，牠會長出葉片' + (j.n > 1 ? '。碰葉片比你少的，會吃掉牠' : '') : j.st === 'primal' ? '你還不會發光。去碰一隻發光的水母' : '你的葉片沒了，不會發光。去碰十六葉，可以拿回一片');
 }
 function drStart(j) {
   if (!j || j.st === 'dead' || j.st === 'shell' || !loCan()) return; if (j.king || j.guard) { drNote('國王和護衛要留在堡壘，選別隻試試'); return; }
-  loEnd(); DR.j = j; DR.v = [0, 0, 0]; DR.key = {}; DR.idle = 0; DR.pull = []; DR.q = []; DR.busy = 0; DR.hk = ''; DR.vz = j.z; j.dark = false; EX.spdIdx = 0;
+  loEnd(); DR.j = j; DR.v = [0, 0, 0]; DR.key = {}; DR.idle = 0; DR.mx = null; DR.pull = []; DR.q = []; DR.busy = 0; DR.hk = ''; DR.vz = j.z; j.dark = false; EX.spdIdx = 0;
   EX.shot = DR.shot = { k: 'follow', j, p: null, hold: 999, dist: drDist(j) }; EX.tDist = DR.shot.dist; EX.auto = false; exSyncBtns(); document.body.classList.add('dron'); DR.el.h.classList.add('on'); drHud(); drNote('現在換你游');
 }
 function drDist(j) { return 1250 * Math.pow(j.k || 1, 0.8) + 250; }
@@ -78,12 +78,12 @@ function drTouch() {
 var drWorld0 = exStepWorld; exStepWorld = function(dt) {
   const j = DR.j; if (!j || !EX.ready) { drWorld0(dt); return; }
   if (j.st === 'dead' || EX.shot !== DR.shot || EX.auto || !loCan() || LO.S) { drEnd(false); drWorld0(dt); return; }
-  const K = DR.key, p = drP(j), e = EYEW || [p[0], p[1] - 1, p[2]], fx = p[0] - e[0], fy = p[1] - e[1], fl = Math.hypot(fx, fy) || 1, a = (K.KeyW || K.ArrowUp ? 1 : 0) - (K.KeyS || K.ArrowDown ? 1 : 0), b = (K.KeyD || K.ArrowRight ? 1 : 0) - (K.KeyA || K.ArrowLeft ? 1 : 0), u = (K.Space ? 1 : 0) - (K.KeyZ ? 1 : 0), run = K.ShiftLeft || K.ShiftRight, mv = !!(a || b || u);
+  const K = DR.key, p = drP(j), e = EYEW || [p[0], p[1] - 1, p[2]], fx = p[0] - e[0], fy = p[1] - e[1], fl = Math.hypot(fx, fy) || 1, fz = (p[2] - e[2]) / (Math.hypot(fl, p[2] - e[2]) || 1), a = (K.KeyW || K.ArrowUp ? 1 : 0) - (K.KeyS || K.ArrowDown ? 1 : 0), b = (K.KeyD || K.ArrowRight ? 1 : 0) - (K.KeyA || K.ArrowLeft ? 1 : 0), u = (K.Space ? 1 : 0) - (K.KeyZ ? 1 : 0), run = K.ShiftLeft || K.ShiftRight, mv = !!(a || b || u);
   DR.t += dt; DR.idle = mv ? 0 : DR.idle + dt; if (DR.idle > 40) { drEnd(true); drWorld0(dt); return; }
   EX.manualUntil = performance.now() / 1000 + 25; DR.shot.hold = 999; EX.idleT = Math.min(EX.idleT, 5);   /* 按鍵盤也算有人在玩，不讓展場 30 秒的自動導演搶走畫面 */
   for (const o of SIM.JEL) if (o !== j && o.st === 'leaf' && Math.abs(o.s - j.s) < 4 && Math.abs(o.w - j.w) < 4) o.eatCd = Math.max(o.eatCd, 0.5);   /* 玩的時候不會被吃掉 */
   const l = Math.hypot(a, b, u) || 1, vx = (fx / fl * a + fy / fl * b) / l, vy = (fy / fl * a - fx / fl * b) / l, sp = (run ? 1.05 : 0.58) / Math.pow(j.k || 1, 0.25) * (0.72 + 0.62 * Math.max(0, j._c || 0)), kk = 1 - Math.exp(-dt * (mv ? 3.2 : 1.6));
-  DR.v[0] += (-vy * sp - DR.v[0]) * kk; DR.v[1] += (vx * sp - DR.v[1]) * kk; DR.v[2] += (u / l * sp * 1150 - DR.v[2]) * kk;
+  DR.v[0] += (-vy * sp - DR.v[0]) * kk; DR.v[1] += (vx * sp - DR.v[1]) * kk; DR.v[2] += ((u / l + a * (Math.abs(fz) > 0.12 ? fz * 1.5 : 0)) * sp * 1150 - DR.v[2]) * kk; drLook(dt);
   const h = Math.hypot(DR.v[0], DR.v[1]); if (h > 0.03) { const th = Math.atan2(DR.v[1], DR.v[0]); let d = th - j.th; d = Math.atan2(Math.sin(d), Math.cos(d)); j.th += d * Math.min(1, dt * 7); }
   j.v = h; j.tgt = null; j.flee = false; j.tT = 1; j.safe = true; j.wait = mv ? 0 : Math.min(j.wait, 0.6); j.rate = Math.max(0.42, Math.min(j.rate || 0.5, 0.62)) ; if (run && mv) j.ph += dt * 0.35;
   j.goal = { k: 'drive', p: null, z: j.z, t: 9 }; j.E = Math.max(j.E, 0.75); j.life = Math.max(j.life, 60); j.fuseCd = j.eatCd = j.infCd = 9; j.dark = false; const z0 = j.z, s0 = j.s, w0 = j.w;
@@ -96,6 +96,16 @@ var drWorld0 = exStepWorld; exStepWorld = function(dt) {
   DR.pull = DR.pull.filter(q => { if (q.t > 0) return true; q.j._lo = false; q.j.safe = false; q.j.goal = null; return false; });
   DR.q = DR.q.filter(q => q[0] > DR.t || (q[1](), false)); drTouch(); drHud();
 };
+
+/* 游標到哪，鏡頭就看到哪（2026-12-24 使用者）。不用按著拖；游標停在左右邊緣會繼續轉。按 W 就往看的方向游，往上看就往上游 */
+addEventListener('pointermove', e => {
+  if (!DR.j || (typeof MP !== 'undefined' && MP.on)) { DR.mx = null; return; }
+  EX.px = e.clientX; EX.py = e.clientY; DR.bar = !!(e.target.closest && e.target.closest('#exBar,#exStats'));   /* 蓋掉原本「按著拖才轉」的方向 */
+  if (DR.mx != null) { EX.tYaw -= (e.clientX - DR.mx) / innerWidth * 5.2; EX.tPitch = Math.max(-0.95, Math.min(0.95, EX.tPitch + (e.clientY - DR.my) / innerHeight * 2.2)); }
+  DR.mx = e.clientX; DR.my = e.clientY; DR.idle = 0;
+}, true);
+document.documentElement.addEventListener('mouseleave', () => { DR.mx = null; });
+function drLook(dt) { if (DR.mx == null || DR.bar) return; const x = DR.mx / innerWidth, k = x < 0.12 ? (x / 0.12 - 1) : x > 0.88 ? (x - 0.88) / 0.12 : 0; EX.tYaw -= k * 1.5 * dt; }
 
 /* 點擊：第一下湊近，同一隻再點一下就換你操控 */
 var drPick0 = exClickPick; exClickPick = function(mx, my) {

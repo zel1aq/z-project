@@ -17,7 +17,7 @@ var ltPerf0 = exPerfStep; exPerfStep = function(dt, ms) {
   if (LT.lv) { EX.maxNear = Math.min(EX.maxNear, LT.near[LT.lv]); EX.msaa = 0; if (w0 < EX.maxNear) EX.maxNear = w0; }
   const now = performance.now(); if (!LT.boot) { LT.boot = now; LT.t0 = now; if (LT.start) ltSet(LT.start); }
   ltFit();
-  if (LT.off) return; LT.n++; const e = now - LT.t0; if (e < 1500) return; const f = LT.n * 1000 / e; LT.n = 0; LT.t0 = now;
+  if (LT.off) return; if (typeof MP !== 'undefined' && MP.on) { LT.n = 0; LT.t0 = now; return; } LT.n++; const e = now - LT.t0; if (e < 1500) return; const f = LT.n * 1000 / e; LT.n = 0; LT.t0 = now;
   if (document.hidden || e > 4000 || now - LT.boot < 9000 || LT.lv >= 3) { LT.bad = 0; return; }   /* 剛載入的前九秒本來就會頓，不算 */
   /* 降了以後沒有變快，代表慢的不是顯示卡（例如投影機本來就只有每秒 30 格），就換回原本的畫質，不再動 */
   if (LT.chk) { LT.got = Math.max(LT.got, f); if (--LT.chk === 0 && LT.got < LT.was * 1.12) { ltSet(LT.from); LT.off = true; } return; }
