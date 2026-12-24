@@ -1,0 +1,393 @@
+<!DOCTYPE html>
+<html lang="zh-Hant"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="rev" content="7">
+<title>IceCore</title>
+<link rel="icon" href="data:,">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="">
+<link id="gf" rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@300;400;500&amp;family=Noto+Serif+TC:wght@300;400;500&amp;display=swap">
+<!-- 想直接改程式碼：字體和大小都在下面這一段。平常按 E 進編輯模式就好 -->
+<style id="look">
+:root{
+  --title:"Noto Serif TC";   /* 標題字體 */
+  --body:"Noto Serif TC";    /* 內文字體 */
+  --latin:"Ioskeley Mono";  /* 英文名字的字體 */
+  --ts:1;                   /* 標題大小，1.1 就是大一成 */
+  --bs:1;                   /* 內文大小 */
+}
+</style>
+<style>
+@font-face{font-family:"Ioskeley Mono";src:url("./m4-population/fonts/IoskeleyMono-Light.woff2") format("woff2");font-weight:300;font-display:swap}
+@font-face{font-family:"Ioskeley Mono";src:url("./m4-population/fonts/IoskeleyMono-Regular.woff2") format("woff2");font-weight:400;font-display:swap}
+/* 只給英文字母和數字用，中文照上面選的字體 */
+@font-face{font-family:"IosLatin";src:url("./m4-population/fonts/IoskeleyMono-Light.woff2") format("woff2");font-weight:300;font-display:swap;unicode-range:U+30-39,U+41-5A,U+61-7A}
+@font-face{font-family:"IosLatin";src:url("./m4-population/fonts/IoskeleyMono-Regular.woff2") format("woff2");font-weight:400 700;font-display:swap;unicode-range:U+30-39,U+41-5A,U+61-7A}
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --u:min(1vw,1.7778vh);              /* 1600×900 時 1u＝16px，任何投影比例都等比縮放 */
+  --bg:#020610;--ink:#f0f6ff;--soft:#c3d6f2;--dim:#8fabd2;--light:#8ec0ff;
+  --sans:"IosLatin",var(--body),"Microsoft JhengHei",system-ui,sans-serif;
+  --mono:var(--latin),"Ioskeley Mono",Consolas,monospace;
+}
+html,body{width:100%;height:100%;overflow:hidden;background:var(--bg);color:var(--ink);font-family:var(--sans);font-weight:300;user-select:none}
+#world{position:absolute;inset:0;transition:transform 1.5s cubic-bezier(.65,0,.2,1);will-change:transform}
+#world.jump{transition:none}
+section{position:absolute;left:0;width:100%;height:100vh;overflow:hidden}
+.bg{position:absolute;inset:0;background-repeat:no-repeat}
+.bg::after{content:"";position:absolute;inset:0;background:linear-gradient(var(--bg),transparent 22%,transparent 78%,var(--bg))}
+#thread{position:absolute;left:0;top:0;pointer-events:none;overflow:visible}
+#thread path{fill:none;stroke:var(--light);stroke-width:1.6;opacity:.62}
+#spark{position:absolute;left:-7px;top:-7px;width:14px;height:14px;border-radius:50%;background:#eaf4ff;box-shadow:0 0 14px 5px rgba(142,192,255,.8),0 0 60px 18px rgba(72,130,255,.35);pointer-events:none}
+h1,h2,p,figure,.btn,.stage{position:absolute}
+h2,h3{font-family:"IosLatin",var(--title),"Microsoft JhengHei",sans-serif}
+h2{font-weight:300;font-size:calc(var(--u)*3.5*var(--ts));line-height:1.36;letter-spacing:.02em}
+p{font-size:calc(var(--u)*1.56*var(--bs));line-height:1.86;color:var(--soft);text-wrap:pretty}
+b{font-weight:500;color:var(--ink)}
+.en{font-family:var(--mono);font-weight:300;letter-spacing:.02em}
+canvas{display:block}
+
+/* 1 */
+#s1 .bg{height:62%;background-image:url(assets/deck-ice-ceiling.jpg);background-size:cover;background-position:50% 30%;-webkit-mask-image:linear-gradient(#000 10%,transparent 92%);mask-image:linear-gradient(#000 10%,transparent 92%);opacity:.8}
+#s1 .bg::after{background:linear-gradient(90deg,rgba(2,6,16,.72),rgba(2,6,16,.15) 60%)}
+#s1 h1{left:8%;top:34%;font:300 calc(var(--u)*8.4)/1 var(--mono);letter-spacing:-.03em}
+#s1 p{left:8.4%;top:55%;width:calc(var(--u)*42)}
+#n1{right:15%;top:27%;width:calc(var(--u)*26);height:calc(var(--u)*26)}
+/* 2 */
+#s2 .bg{background-image:url(assets/deck-orabig.jpg);background-size:calc(var(--u)*108) auto;background-position:calc(71vw - var(--u)*55) calc(50vh - var(--u)*30);-webkit-mask-image:linear-gradient(90deg,transparent 30%,#000 50%);mask-image:linear-gradient(90deg,transparent 30%,#000 50%)}
+#s2 h2{left:8%;top:31%;width:calc(var(--u)*36)}
+#s2 p{left:8%;top:42%;width:calc(var(--u)*33)}
+/* 3 */
+#s3 h2{left:8%;top:10%}
+.trio{position:absolute;left:8%;right:8%;top:24%;bottom:9%;display:grid;grid-template-columns:1fr 1fr;gap:calc(var(--u)*4)}
+.trio figure{position:relative;display:flex;flex-direction:column;justify-content:flex-end}
+.trio .pic{flex:1;min-height:0;margin-top:calc(var(--u)*-4);background:50% 50%/contain no-repeat;mix-blend-mode:screen;-webkit-mask-image:radial-gradient(calc(var(--u)*17) 56% at 50% 50%,#000 72%,transparent);mask-image:radial-gradient(calc(var(--u)*17) 56% at 50% 50%,#000 72%,transparent)}
+figcaption{font-size:calc(var(--u)*1.42*var(--bs));line-height:1.7;color:var(--soft);text-align:center;height:calc(var(--u)*5.6);padding-top:calc(var(--u)*.8)}
+/* 4 */
+#s4 h2{left:8%;top:15%;width:calc(var(--u)*38)}
+#s4 p{left:8%;top:27%;width:calc(var(--u)*35)}
+#s4 .rule{top:55%;width:calc(var(--u)*46);font-size:calc(var(--u)*2.5*var(--bs));line-height:1.5;color:var(--ink)}
+#n4{right:7%;top:5%;width:calc(var(--u)*46);height:calc(var(--u)*46)}
+.tag{position:absolute;text-shadow:0 0 14px #020610;font-size:calc(var(--u)*1.42*var(--bs));line-height:1.55;color:var(--soft)}
+.tag b{font-size:calc(var(--u)*2.1);font-weight:400}
+.tag .en{color:var(--light);margin-left:.4em}
+#tFol{right:4%;top:80%}
+#arrow{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}#arrow path{fill:none;stroke:#dcebff;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+/* 國王 */
+#sk .bg{background-image:url(assets/deck-king.jpg);background-size:calc(var(--u)*124) auto;background-position:calc(71vw - var(--u)*58.5) calc(50vh - var(--u)*36)}
+#sk .bg::after{background:linear-gradient(var(--bg),transparent 20%,transparent 80%,var(--bg)),linear-gradient(90deg,var(--bg) 12%,rgba(2,6,16,.86) 34%,transparent 58%)}
+#sk h2{left:8%;top:18%;width:calc(var(--u)*44)}
+#sk p{left:8%;top:29%;width:calc(var(--u)*34)}
+#sk .rule{top:66%;width:calc(var(--u)*40);font-size:calc(var(--u)*2.5*var(--bs));line-height:1.5;color:var(--ink)}
+/* 國王老了 */
+#sd h2{left:8%;top:17%;width:calc(var(--u)*44)}
+#sd p{left:8%;top:28%;width:calc(var(--u)*33)}
+#sd .rule{top:66%;width:calc(var(--u)*36);font-size:calc(var(--u)*2.5*var(--bs));line-height:1.5;color:var(--ink)}
+.kids{position:absolute;right:6%;top:calc(var(--u)*4);width:calc(var(--u)*44);height:calc(var(--u)*49);display:grid;grid-template-columns:repeat(4,1fr)}
+.kids i{background:url(assets/deck-cordi.jpg) 50% 40%/calc(var(--u)*9.6) auto no-repeat;mix-blend-mode:screen;-webkit-mask-image:radial-gradient(37% 52% at 50% 50%,#000 72%,transparent);mask-image:radial-gradient(37% 52% at 50% 50%,#000 72%,transparent)}
+.kids i:nth-child(3n){transform:scaleX(-1) translateY(5%)}.kids i:nth-child(4n+2){transform:translateY(-6%) rotate(5deg)}.kids i:nth-child(5n+1){transform:translateY(4%) rotate(-6deg)}
+/* 5 */
+#s5 h2{left:8%;top:8%}
+#s5>p{left:8%;top:17.5%}
+.five{position:absolute;left:5%;right:5%;top:25%;bottom:5%;display:grid;grid-template-columns:repeat(5,1fr);gap:calc(var(--u)*1.6)}
+.five div{position:relative}
+.five i{display:block;height:calc(var(--u)*20.6);margin:0 calc(var(--u)*-2);background-position:50% 0;background-repeat:no-repeat;background-size:calc(var(--u)*20.5) auto;mix-blend-mode:screen;-webkit-mask-image:linear-gradient(90deg,transparent,#000 22%,#000 78%,transparent),linear-gradient(#000 72%,transparent 98%);mask-image:linear-gradient(90deg,transparent,#000 22%,#000 78%,transparent),linear-gradient(#000 72%,transparent 98%);-webkit-mask-composite:source-in;mask-composite:intersect}
+.five h3{font-weight:400;font-size:calc(var(--u)*2*var(--ts));margin-top:calc(var(--u)*-2.6);position:relative}
+.five h3 small{font-weight:400;font-size:.62em;color:var(--dim);margin-left:.5em}
+.five span{display:block;position:relative;font-size:calc(var(--u)*1.2*var(--bs));line-height:1.72;color:var(--soft);margin-top:calc(var(--u)*.5);text-wrap:pretty}
+/* 6 */
+#s6 .bg{background-image:url(assets/deck-fort.jpg);background-size:calc(var(--u)*93) auto;background-position:right calc(var(--u)*-15) top 0}
+#s6 h2{left:8%;top:22%;width:calc(var(--u)*40)}
+#s6 p{left:8%;top:35%;width:calc(var(--u)*31)}
+#s6 .rule{top:75%;width:calc(var(--u)*36);font-size:calc(var(--u)*2.5*var(--bs));line-height:1.5;color:var(--ink)}
+/* 7 */
+#s7 h2{left:8%;top:8%}
+#s7 p{left:8%;top:17%;width:calc(var(--u)*54)}
+#lang{position:absolute;left:5%;width:90%;top:29%;height:39%}
+.four{position:absolute;left:5%;right:5%;top:69%;display:grid;grid-template-columns:repeat(4,1fr);text-align:center}
+.four h3{font-weight:400;font-size:calc(var(--u)*2*var(--ts))}
+.four span{font-size:calc(var(--u)*1.42*var(--bs));line-height:1.8;color:var(--soft)}
+/* 滾輪數字：滾一下、拖一下、點上下都可以改 */
+#pick{position:absolute;right:8%;top:5.5%;height:calc(var(--u)*12.6);display:flex;align-items:center;gap:calc(var(--u)*1.6)}
+#wheel{position:relative;width:calc(var(--u)*8);height:100%;overflow:hidden;cursor:ns-resize;touch-action:none;border-radius:calc(var(--u)*.4);-webkit-mask-image:linear-gradient(transparent,#000 34%,#000 66%,transparent);mask-image:linear-gradient(transparent,#000 34%,#000 66%,transparent)}
+#wheel:focus-visible{outline:1px solid var(--light)}
+#wheel div{position:absolute;left:0;right:0;top:0;transition:transform .32s cubic-bezier(.2,.8,.2,1)}
+#wheel i{display:block;height:calc(var(--u)*4.2);line-height:calc(var(--u)*4.2);text-align:center;font:300 calc(var(--u)*3.6)/calc(var(--u)*4.2) var(--mono);color:var(--ink)}
+#pick::before{content:"";position:absolute;left:0;width:calc(var(--u)*8);top:calc(var(--u)*4.2);height:calc(var(--u)*4.2);border:solid rgba(142,192,255,.45);border-width:1px 0;pointer-events:none}
+#mean{min-width:calc(var(--u)*11);font:300 calc(var(--u)*2.9)/1.3 var(--mono);color:var(--ink)}
+#codes{position:absolute;left:5%;right:5%;top:85%;display:grid;grid-template-columns:repeat(16,1fr);text-align:center}
+#codes button{background:none;border:0;border-top:1px solid rgba(142,192,255,.18);padding:calc(var(--u)*.7) 0 0;cursor:pointer;color:var(--dim);font:300 calc(var(--u)*1.2)/1.6 var(--mono);transition:color .25s,border-color .25s}
+#codes button b{display:block;font:300 calc(var(--u)*1.5)/1.35 var(--mono);color:inherit}
+#codes button.on{color:#fff;border-top-color:#dcebff}#codes button:hover{color:var(--ink)}#codes button:focus-visible{outline:1px solid var(--light)}
+/* 8 */
+#s8 .bg{background-image:url(assets/v34-flock.jpg);background-size:calc(var(--u)*112) auto;background-position:calc(100% + var(--u)*16) 62%}
+#s8 .bg::after{background:linear-gradient(var(--bg),transparent 20%),linear-gradient(90deg,var(--bg) 14%,rgba(2,6,16,.93) 34%,transparent 56%)}
+#s8 h2{left:8%;top:36%;width:calc(var(--u)*30)}
+#s8 p{left:8%;top:47%;width:calc(var(--u)*29)}
+.btn{left:8%;top:74%;padding:calc(var(--u)*.95) calc(var(--u)*2.2);font:400 calc(var(--u)*1.5)/1 var(--sans);color:#04102a;background:#dcebff;border:0;border-radius:calc(var(--u)*.35);cursor:pointer;transition:background .2s}
+.btn:hover{background:#fff}.btn:focus-visible{outline:2px solid var(--light);outline-offset:4px}
+
+/* 講者列：動滑鼠才出現 */
+#bar{position:fixed;right:28px;bottom:20px;z-index:20;display:flex;gap:22px;font:300 14px/1 var(--mono);color:var(--dim);transition:opacity .5s;font-variant-numeric:tabular-nums}
+#bar.off{opacity:0}
+#bar button{all:unset;cursor:pointer}#bar button:hover{color:#fff}
+#live{position:fixed;inset:0;z-index:50;background:var(--bg);display:none}
+#live.on{display:block}
+#live iframe{width:100%;height:100%;border:0;display:block}
+#live button{position:absolute;right:24px;top:20px;padding:9px 14px;font:400 14px/1 var(--sans);color:#dcebff;background:rgba(4,12,30,.7);border:1px solid rgba(190,215,250,.35);border-radius:5px;cursor:pointer}
+/* 編輯模式 */
+#ed .grip{margin:-16px -18px 0;padding:7px 18px;cursor:move;color:#a9c3ea;font-size:12.5px;border-bottom:1px solid rgba(160,195,250,.22)}
+#ed{position:fixed;right:20px;bottom:52px;z-index:40;width:268px;padding:16px 18px 18px;background:rgba(6,16,40,.95);border:1px solid rgba(160,195,250,.4);border-radius:8px;font:400 14px/1.6 "Noto Sans TC","Microsoft JhengHei",sans-serif;color:#dbe8ff;cursor:default}
+#ed label{display:block;margin-top:10px;color:#a9c3ea;font-size:13px}
+#ed select,#ed input[type=text]{width:100%;margin-top:3px;padding:6px 8px;font:inherit;color:#f0f6ff;background:#0c1d42;border:1px solid rgba(160,195,250,.35);border-radius:5px}
+#ed input[type=range]{width:100%;accent-color:#8ec0ff}
+#ed .row{display:flex;gap:8px;margin-top:14px}
+#ed button{flex:1;padding:8px 0;font:inherit;color:#f0f6ff;background:#17346f;border:0;border-radius:5px;cursor:pointer}#ed button:hover{background:#22489a}
+#ed .go{background:#dcebff;color:#04102a}#ed .go:hover{background:#fff}
+#ed small{display:block;margin-top:12px;font-size:12.5px;line-height:1.65;color:#a9c3ea}
+.editing{user-select:text;cursor:text}
+.editing [contenteditable]:hover{outline:1px dashed rgba(142,192,255,.6);outline-offset:6px}
+.editing [contenteditable]:focus{outline:1px solid #8ec0ff;outline-offset:6px}
+/* 文字在翻到那一頁時才浮出 */
+section>h1,section>h2,section>p,section .btn,.trio figure,.five>div,.four>div{opacity:0;transition:opacity .9s .75s}
+section.on>h1,section.on>h2,section.on>p,section.on .btn,section.on .trio figure,section.on .five>div,section.on .four>div{opacity:1}
+section.on .trio figure:nth-child(2),section.on .five>div:nth-child(2){transition-delay:1s}
+section.on .trio figure:nth-child(3),section.on .five>div:nth-child(3){transition-delay:1.25s}
+section.on .five>div:nth-child(4){transition-delay:1.5s}section.on .five>div:nth-child(5){transition-delay:1.75s}
+.first section *{transition:none!important}
+@media (prefers-reduced-motion:reduce){#world,section *{transition:none!important}}
+</style>
+</head>
+<body>
+<div id="world">
+  <svg id="thread" aria-hidden="true"><path></path></svg>
+
+  <section id="s1">
+    <div class="bg"></div>
+    <h1>IceCore</h1>
+    <p>南極冰層底下有一座湖。<br>20xx 年，有個東西掉了進去......</p>
+    <canvas class="stage" id="n1"></canvas>
+  </section>
+
+  <section id="s2">
+    <div class="bg"></div>
+    <h2>原絲水母 <span class="en">Ora</span></h2>
+    <p>原本就住在湖裡的水母。<br>可以不斷再生，壽命很長。<br>被嚇到會躲一下，然後就忘了。</p>
+  </section>
+
+  <section id="s3">
+    <h2>後來有一隻變得不太一樣</h2>
+    <div class="trio">
+      <figure><div class="pic" style="background-image:url(assets/deck-m3.jpg)"></div><figcaption>舊版，葉片長在水母的觸手上<br>三角形面數太多，已放棄</figcaption></figure>
+      <figure><div class="pic" style="background-image:url(assets/deck-cordi.jpg)"></div><figcaption>新版，葉片在水母的傘裡面<br>名字是星葉水母 <span class="en">Cordifolia</span></figcaption></figure>
+    </div>
+  </section>
+
+  <section id="s4">
+    <canvas class="stage" id="n4"></canvas>
+    <svg id="arrow" aria-hidden="true"><path></path><path></path></svg>
+    <h2>奇怪的事發生了……</h2>
+    <p>牠開始會記東西了。<br>被誰嚇過，下次看到就先躲。</p>
+    <p class="rule">而且牠一直記得一個地方，<br>不屬於這座湖的角落。<br>牠開始想要去找這個地方。</p>
+    <div class="tag" id="tFol"><b>葉片</b><br>記憶</div>
+  </section>
+
+  <section id="sk">
+    <div class="bg"></div>
+    <h2>這件事會傳染</h2>
+    <p>被牠碰到的水母，也會長出一片葉片，然後開始講同一個地方。<br><br>不過每一隻都只記得一點點，想知道更多就要去問牠。來問的越來越多，有些會幫牠找食物，有些乾脆留下來守著牠。</p>
+    <p class="rule">牠變成了「國王」。</p>
+  </section>
+
+  <section id="sd">
+    <h2>有一天，國王老了</h2>
+    <p>湖裡的水母不會老，所以沒有誰看過這種事。<br><br>國王一直長大，後來身體撐不住，裂成了十六隻小水母。牠們都不認得國王，但還是想去那個地方。</p>
+    <p class="rule">從此沒人知道國王完整的記憶。</p>
+    <div class="kids" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+  </section>
+
+  <section id="s6">
+    <div class="bg"></div>
+    <h2>從湖底長到冰底的堡壘</h2>
+    <p>牠們想穿過冰層到上面的世界。<br></p>
+  </section>
+
+  <section id="s5">
+    <h2>牠們在湖裡發生了什麼事？</h2>
+    <p>過了很多代，有水母開始覺得奇怪，明明沒有誰去過那個地方，為什麼大家都想去？</p>
+    <div class="five">
+      <div><i style="background-image:url(assets/deck-royal.jpg)"></i><h3>Kinguard</h3><span>棲地：北邊<br>體型：最大<br>代謝速度：最快<br>平均壽命：約 180 年<br><br>幫助國王突破冰層，和湖中一種類似珊瑚的生物合作，從湖底向上蓋碉堡，佔據資源最豐富的地區。</span></div>
+      <div><i style="background-image:url(assets/deck-repub.jpg)"></i><h3>Republican</h3><span>棲地：中央<br>體型：中等<br>代謝速度：中等<br>平均壽命：約 240 年<br><br>不爽 Kinguard 獨佔資源，目的是推翻牠們。由有能力的擔任領導者，和零葉體合作，尋找保留記憶的方法。</span></div>
+      <div><i style="background-image:url(assets/deck-ice.jpg)"></i><h3>Iceguard</h3><span>棲地：南邊<br>體型：最小<br>代謝速度：最慢<br>平均壽命：約 330 年<br><br>身體會死，牠們想利用記憶傳承，讓靈魂永遠留在湖裡，所以守著冰不讓誰打破。</span></div>
+      <div><i style="background-image:url(assets/deck-copy.jpg)"></i><h3>Copycat</h3><span>棲地：東岸<br>體型：中等<br>代謝速度：中等<br>平均壽命：約 250 年<br><br>模仿別派的光碼，混進去融合奪權，放假情報。</span></div>
+      <div><i style="background-image:url(assets/deck-hermit.jpg)"></i><h3>Ghoster</h3><span>棲地：不固定<br>體型：中等<br>代謝速度：慢<br>平均壽命：約 300 年<br><br>不屬於任何派系。目的是把葉片收齊，帶到南端凍進冰裡。</span></div>
+    </div>
+  </section>
+
+  <section id="s7">
+    <h2>牠們怎麼溝通</h2>
+    <p>湖裡全黑，牠們用葉片的光說話。亮是 1，暗是 0。葉片越多，說得越快。</p>
+    <div id="pick"><div id="wheel" tabindex="0" role="spinbutton" aria-label="要說的字，0 到 15" aria-valuemin="0" aria-valuemax="15"></div><div id="mean"></div></div>
+    <canvas id="lang"></canvas>
+    <div class="four">
+      <div><h3>零葉</h3><span>沒有葉片，說不出話</span></div>
+      <div><h3>一葉</h3><span>二進制，四拍說一個字</span></div>
+      <div><h3>四葉</h3><span>四進制，兩拍</span></div>
+      <div><h3>十六葉</h3><span>十六進制，一拍</span></div>
+    </div>
+    <div id="codes"></div>
+  </section>
+
+  <section id="s8">
+    <div class="bg"></div>
+    <h2>去看看牠們！</h2>
+    <p>人類已經消失五百萬年了。<br>你是第一個來到這座湖的外星訪客。<br>你不會發光，牠們只看得到一團黑影。</p>
+    <button class="btn" id="go">進湖裡看</button>
+  </section>
+  <div id="spark"></div>
+</div>
+
+<div id="bar"><button id="clock" title="T 開始或暫停，點兩下歸零">3:00</button><span id="pg"></span><button id="snd">聲音 開</button><button id="edit">編輯</button><button id="prev">上一頁</button><button id="next">下一頁</button></div>
+<div id="live"><iframe title="冰下湖現場畫面" allow="camera; microphone; fullscreen; autoplay"></iframe><button id="back">回簡報</button></div>
+
+<script>
+const $=q=>document.querySelector(q),S=[...document.querySelectorAll('section')],W=$('#world'),N=S.length,calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
+let i=Math.min(N,Math.max(1,parseInt(location.hash.slice(1))||1))-1;
+
+/* ---- 一條光從冰上走到湖底：每頁停在一個點 ---- */
+/* 每頁經過的點 [x 比例, y 比例]；第一個「停」是翻到那頁時光停的位置 */
+const PT=[[[.715,-.05],[.715,.18,1]],[[.70,.02],[.60,.12],[.585,.62,1]],[[.50,.05],[.62,.055],[.93,.09],[.965,.55,1]],[[.90,.02],[.70,.08,1]],[[.715,.02],[.705,.13,1]],[[.60,.02],[.50,.08],[.475,.16,1]],[[.58,.02],[.47,.12],[.455,.55],[.43,.90,1]],[[.47,.02],[.60,.05],[.76,.10],[.955,.17,1]],[[.972,.05],[.968,.52,1]],[[.965,.04],[.90,.30],[.62,.93],[.25,.93],[.06,.775,1]]];
+const path=$('#thread path'),spark=$('#spark');let stops=[],len=0,at=0;
+function layout(){const w=innerWidth,h=innerHeight,P=[],st=[];PT.forEach((a,k)=>a.forEach(p=>{if(p[2])st.push(P.length);P.push([p[0]*w,(p[1]+k)*h])}));
+  let d=`M${P[0]}`;const D=[d];for(let k=1;k<P.length;k++){const a=P[Math.max(0,k-2)],b=P[k-1],c=P[k],e=P[Math.min(P.length-1,k+1)],t=.17;d+=` C${b[0]+(c[0]-a[0])*t} ${b[1]+(c[1]-a[1])*t} ${c[0]-(e[0]-b[0])*t} ${c[1]-(e[1]-b[1])*t} ${c[0]} ${c[1]}`;D.push(d)}
+  $('#thread').setAttribute('width',w);$('#thread').setAttribute('height',h*N);
+  stops=st.map(k=>{path.setAttribute('d',D[k]);return path.getTotalLength()});path.setAttribute('d',d);len=path.getTotalLength();path.style.strokeDasharray=len+' '+len;
+  S.forEach((s,k)=>s.style.top=k*h+'px');fit();put(stops[i]);W.classList.add('jump');W.style.transform=`translateY(${-i*h}px)`;W.offsetTop;W.classList.remove('jump')}
+function put(v){at=v;path.style.strokeDashoffset=len-v;const p=path.getPointAtLength(v);spark.style.transform=`translate(${p.x}px,${p.y}px)`}
+let mv=0;
+function show(n){n=Math.max(0,Math.min(N-1,n));if(n===i)return;document.body.classList.remove('first');i=n;W.style.transform=`translateY(${-i*innerHeight}px)`;mark();history.replaceState(0,'','#'+(i+1));
+  const a=at,b=stops[i],t0=performance.now(),id=++mv,T=calm?1:1700;(function go(t){if(id!==mv)return;const k=Math.max(0,Math.min(1,(t-t0)/T)),e=k<.5?4*k*k*k:1-Math.pow(-2*k+2,3)/2;put(a+(b-a)*e);if(k<1)requestAnimationFrame(go)})(t0)}
+function mark(){S.forEach((s,k)=>s.classList.toggle('on',k===i));$('#pg').textContent=(i+1)+' / '+N;langT=performance.now()+1500}
+
+/* ---- n 單位：點雲取自模型，x,y,z,是不是芯 ---- */
+const NP=[469,90,176,0,227,-463,94,0,-14,38,220,1,203,-464,131,0,31,-40,-267,1,308,-64,281,0,-114,-455,-194,0,5,0,-470,1,12,412,-251,0,38,-2,353,1,-144,-467,-168,0,153,462,-171,0,15,55,-282,1,-395,9,260,0,-3,87,-260,0,402,339,27,0,-84,0,231,0,-5,-8,-414,1,4,-2,35,1,21,24,-211,1,-193,-461,-136,0,18,-39,-236,1,-69,335,-275,0,403,1,-247,0,447,-266,-87,0,-460,-59,185,0,106,456,-190,0,-56,8,-234,1,5,-39,191,1,469,-117,-161,0,461,164,160,0,-51,-14,246,1,-394,-13,-259,0,55,-199,-292,0,-461,103,-192,0,297,81,-280,0,-35,-9,329,1,331,410,-44,0,273,444,-81,0,1,-79,298,0,54,359,268,0,-79,-291,286,0,-254,447,99,0,-40,-9,-207,1,32,-383,-253,0,449,67,201,0,462,78,181,0,-147,-471,-157,0,41,11,217,1,-237,-458,-103,0,-458,127,-186,0,-390,39,252,0,7,11,124,1,-476,-145,143,0,27,0,124,1,-9,62,286,0,-52,-336,275,0,4,-406,254,0,197,-459,141,0,63,456,-190,0,51,-7,-224,1,-4,8,418,1,0,399,258,0,-433,-2,222,0,-14,-422,-241,0,-38,-18,-234,1,-6,9,-110,1,51,321,283,0,-465,-193,124,0,458,-228,-117,0,-32,-14,209,1,-38,375,-265,0,474,-169,-130,0,298,-83,282,0,-195,463,141,0,14,-15,357,1,-435,294,-61,0,245,71,-295,0,-112,-468,-163,0,382,-367,-11,0,-180,464,151,0,14,-22,-186,1,38,-379,-253,0,2,9,-85,1,-59,-448,-203,0,16,-42,299,1,-138,-469,-166,0,0,-52,184,1,-30,9,-340,1,-20,-55,-271,1,-433,15,-227,0,0,-42,159,1,-6,15,-386,1,9,2,425,1,34,14,-213,1,253,-81,291,0,75,7,261,0,-205,-62,-295,0,4,-35,-348,1,-455,-82,204,0,-75,457,188,0,411,-3,247,0,57,-448,202,0,-251,-76,-289,0,-427,-304,66,0,94,0,-295,0,78,448,-215,0,13,2,106,1,0,-100,-286,0,-43,4,-190,1,0,72,-211,0,11,-56,289,1,48,5,-207,1,-4,-435,-214,0,-367,-46,-259,0,-37,-19,235,1,27,10,-341,1,244,-72,290,0,-257,452,84,0,349,395,-18,0,-135,475,150,0,44,-393,-247,0,-460,-96,194,0,35,11,-323,1,454,234,117,0,-37,8,-330,1,-25,-38,251,1,-4,2,43,1,-3,74,-243,0,-79,8,-268,0,-26,-43,-263,1,-24,424,241,0,466,-95,-184,0,68,-277,-287,0,-429,3,225,0,-52,-458,-189,0,-342,400,25,0,286,76,-283,0,-443,37,-220,0,380,-23,259,0,-92,-1,286,0,-82,260,-290,0,4,8,-94,1,-2,73,234,0,440,20,219,0,-360,50,262,0,-82,-2,-244,0,46,-381,-257,0,395,352,21,0,-4,52,211,1,458,-205,-136,0,7,-8,-407,1,-100,0,-253,0,78,-258,-293,0,51,-12,242,1,-465,-197,119,0,-2,25,137,1,1,29,-378,1,1,-39,-161,1,53,-372,-260,0,-1,32,-369,1,455,-49,-193,0,-383,-47,-254,0,-414,-12,-231,0,453,256,85,0,-24,46,-263,1,-2,-25,-383,1,86,-458,199,0,2,-6,64,1,311,58,-283,0,-72,-458,-200,0,-7,46,-317,1,38,356,276,0,-16,-18,-347,1,-40,2,-350,1,414,2,236,0,-16,-8,375,1,274,-78,290,0,465,-99,-185,0,84,1,-240,0,-234,-456,-115,0,460,142,174,0,5,-3,-70,1,435,-36,-219,0,-8,-15,377,1,4,84,-260,0,0,102,-270,0,11,37,-211,1,23,-154,-287,0,-464,214,-117,0,-465,-212,115,0,-300,-65,-289,0,-18,-29,-317,1,-53,-435,-225,0,-24,-9,351,1,460,202,130,0,-10,30,-337,1,17,420,-243,0,-54,11,241,1,-11,10,-139,1,-34,168,-288,0,2,34,-362,1,-418,-22,239,0,-460,221,-105,0,4,-401,251,0,-470,-174,128,0,-433,295,-69,0,-12,-50,-239,1,-328,69,278,0,-60,1,-204,1,11,56,290,1,458,-235,-91,0,120,461,-175,0,78,-297,-280,0,314,423,-49,0,-462,125,-184,0,49,-1,342,1,6,-16,140,1,-442,269,-87,0,42,371,266,0,-9,36,200,1,264,-449,82,0,-30,15,210,1,455,83,204,0,-7,49,220,1,-405,17,238,0,-65,-3,-227,0,-72,-1,224,0,5,49,321,1,-31,-3,164,1,0,25,121,1,165,464,-149,0,441,279,63,0,387,-362,-4,0,313,-423,53,0,-451,-78,211,0,-408,336,-23,0,76,-310,-282,0,53,-452,207,0,8,19,366,1,58,-11,249,1,5,54,-315,1,9,-77,271,0,-401,345,-21,0,-63,-1,-209,0,-1,-69,-216,0,-60,-7,-237,0,-12,-67,265,0,-387,-358,21,0,-48,433,225,0,-469,194,-115,0,53,1,338,1,386,-8,264,0,-468,87,-180,0,11,-34,203,1,45,0,-356,1,38,0,368,1,-27,38,282,1,-16,-2,-113,1,1,-118,-268,0,200,460,-134,0,362,-384,18,0,95,-3,-270,0,-3,-28,366,1,-124,-467,-162,0,-12,-46,303,1,-87,4,275,0,452,-238,-114,0,-140,-467,-155,0,-1,-85,-291,0,7,56,230,1,-17,-12,-357,1,-86,1,-294,0,152,-472,139,0,0,-110,272,0,-42,23,284,1,-69,-338,267,0,-411,-13,-243,0,-4,-75,245,0,15,55,255,1,145,473,-141,0,-9,74,273,0,-263,-76,-292,0,-441,63,-216,0,-33,5,347,1,-455,-237,98,0,-383,41,249,0,334,58,-280,0,-379,367,-4,0,-416,8,-245,0,-44,-3,190,1,-9,-20,361,1,-38,18,301,1,469,-204,-108,0,2,401,257,0,171,-469,145,0,-75,-2,-297,0,-111,-465,-169,0,-27,29,298,1,9,28,183,1,-36,19,-232,1,-4,407,-241,0,-74,327,-276,0,374,-52,259,0,332,-73,269,0,7,425,222,0,471,-166,-131,0,296,432,-51,0,9,-406,-240,0,-51,6,312,1,37,2,-356,1,-76,250,-294,0,-430,1,-226,0,1,-54,-197,1,-20,-1,-395,1,169,-472,138,0,-31,423,242,0,-109,473,159,0,-20,37,297,1,-21,-28,312,1,-11,2,-90,1,10,50,230,1,385,50,-251,0,-2,-5,450,1,23,-20,-324,1,70,-2,308,0,69,338,267,0,-11,35,323,1,59,-8,294,1,87,2,283,0,-15,40,-228,1,-17,424,239,0,-466,-197,117,0,8,49,-220,1,-36,23,-241,1,-158,-461,-164,0,-274,-445,-72,0,-4,67,237,0,-465,-213,103,0,-70,-441,-218,0,-44,0,165,1,-363,-64,-260,0,-7,6,99,1,-19,17,-186,1,285,-80,287,0,443,270,77,0,-13,409,-245,0,102,460,-180,0,7,-6,-98,1,-205,61,295,0,-2,73,-231,0,373,47,-255,0,462,152,172,0,11,65,-258,0,-29,7,175,1,-62,333,-279,0,32,7,-340,1,-405,-29,-235,0,368,-56,261,0,14,-25,333,1,-30,-443,-207,0,-68,-2,310,0,-115,-457,-194,0,-391,-357,11,0,-64,-278,289,0,-247,455,95,0,5,-42,194,1,466,128,175,0,453,94,196,0,-243,-73,-295,0,-28,-8,-347,1,-457,245,-91,0,4,2,31,1,-3,-66,-307,0,70,460,-196,0,374,-42,255,0,-35,-24,243,1,472,-181,-128,0,-431,15,-220,0,-42,-439,-226,0,12,-41,-310,1,139,-470,163,0,-395,-349,18,0,428,9,-224,0,9,-4,97,1,6,425,-234,0,31,-4,-359,1,-459,84,-185,0,-2,-50,-191,1,21,50,263,1,23,422,-243,0,73,329,270,0,-21,-11,-351,1,330,71,-276,0,-10,-1,-428,1,6,-73,-254,0,-362,-386,-6,0,135,474,-153,0,41,13,-224,1,21,-39,-243,1,179,-464,151,0,444,-264,-89,0,22,417,229,0,29,26,-234,1,-330,57,275,0,-7,9,-117,1,-59,-16,-274,0,104,454,-201,0,0,23,-403,1,6,56,-306,1,456,-57,-190,0,1,43,177,1,-455,91,-191,0,-4,45,332,1,5,85,275,0,11,0,-75,1,206,58,-291,0,-460,-87,183,0,71,-455,205,0,66,1,315,0,-468,150,-163,0,462,91,179,0,0,106,259,0,-262,69,289,0,-80,7,-266,0,471,112,159,0,-52,5,-216,1,-3,-29,-367,1,227,461,-110,0,9,36,199,1,-55,-6,-226,1,222,-70,295,0,69,443,-221,0,-457,-122,185,0,43,377,253,0,0,111,269,0,97,-460,195,0,5,-7,95,1,1,-97,261,0,-10,-13,-374,1,53,8,229,1,-46,345,-279,0,10,396,250,0,42,15,232,1,-393,23,257,0,-59,340,-277,0,304,-63,283,0,290,67,-285,0,-41,-347,279,0,13,7,-131,1,-1,55,190,1,330,66,-272,0,53,2,199,1,-79,-468,-175,0,-2,-95,-265,0,71,0,-318,0,-29,372,-263,0,-54,-321,286,0,4,2,462,1,4,43,195,1,-424,-26,241,0,-1,28,-383,1,-22,-34,-237,1,454,-242,-108,0,4,-54,-214,1,-371,35,269,0,464,-209,-109,0,-14,-433,-217,0,-292,62,290,0,-451,-48,209,0,-461,-200,131,0,-58,6,-229,1,-355,-34,-277,0,-470,-161,151,0,433,-299,-53,0,440,-13,-210,0,452,-37,-197,0,-15,-62,267,0,45,3,-339,1,337,404,-24,0,458,-231,-113,0,150,-18,283,0,-24,-21,-211,1,33,1,371,1,-94,0,-247,0,-283,70,291,0,7,19,370,1,14,-22,186,1,99,1,-264,0,248,456,-83,0,-47,-7,-318,1,317,-417,53,0,6,0,-44,1,-59,195,-291,0,-153,26,285,0,-45,-379,259,0,147,-468,164,0,1,-74,228,0,-424,-21,240,0,-456,250,-83,0,266,-81,286,0,-1,41,358,1,-18,-16,182,1,-207,-466,-121,0,1,-97,279,0,-6,-80,-264,0,-28,-14,-200,1,-272,-442,-77,0,-70,1,-314,0,-20,49,279,1,-3,-48,-331,1,-10,-68,-278,0,-404,24,237,0,80,-6,-274,0,-409,-4,-239,0,139,470,-163,0,419,-316,-57,0,-462,-197,129,0,-4,3,-456,1,-73,342,-268,0,67,463,-189,0,123,-458,183,0,3,65,228,0,323,-53,281,0,199,466,-129,0,447,42,203,0,-366,380,5,0,364,-31,274,0,-1,-103,-264,0,-461,66,-193,0,0,101,-284,0,-467,188,-123,0,-474,-113,160,0,55,-9,236,1,3,-91,-276,0,138,-468,167,0,464,-188,-146,0,157,27,-288,0,-12,32,326,1,-124,-462,-173,0,19,-422,231,0,450,-79,-211,0,-384,39,258,0,-453,249,-97,0,-417,-16,238,0,17,421,228,0,-391,6,263,0,403,-24,238,0,23,-4,-148,1,4,-92,270,0,416,5,-231,0,-127,-462,-184,0,-5,29,166,1,-191,-462,-146,0,-4,-77,-251,0,68,229,291,0,28,21,-312,1,8,5,-100,1,4,-32,169,1,-46,15,296,1,74,4,289,0,56,9,296,1,31,-39,273,1,-16,-441,-216,0,466,191,137,0,-44,-14,232,1,410,333,26,0,76,461,-182,0,340,-70,272,0,-5,1,-34,1,437,20,212,0,98,-467,170,0,-3,-34,-354,1,425,-2,232,0,-26,-381,266,0,-37,2,-165,1,-456,-85,203,0,-62,356,-260,0,-384,25,255,0,-13,34,-320,1,90,458,-199,0,-1,58,-326,1,47,-445,217,0,345,71,-264,0,-261,-66,-291,0,413,25,-235,0,-463,-180,153,0,-60,-462,-190,0,474,-169,-132,0,-8,50,-225,1,339,55,-272,0,11,14,-371,1,340,-41,280,0,-8,20,157,1,-205,-464,-130,0,41,-21,-289,1,-441,40,-212,0,-19,3,-126,1,26,27,-303,1,-41,-1,-353,1,-2,40,-172,1,-8,33,338,1,47,-358,-265,0,234,-453,115,0,3,-25,-145,1,-2,49,191,1,31,-24,-299,1,-87,-3,277,0,-27,435,217,0,4,46,-330,1,0,108,-269,0,439,-15,-218,0,-12,-415,230,0,-51,-183,293,0,22,-417,239,0,-198,459,139,0,398,-5,250,0,49,3,332,1,-103,1,266,0,426,307,46,0,-41,-349,279,0,429,0,227,0,-5,3,444,1,-7,-4,-90,1,-55,-448,-214,0,-4,48,201,1,7,-3,82,1,91,0,-239,0,-465,158,-163,0,-12,-408,-247,0,5,14,-126,1,-398,345,-19,0,294,435,-52,0,475,161,132,0,-55,448,202,0,-356,-392,-8,0,17,-2,-118,1,347,-51,277,0,-4,-85,263,0,467,119,178,0,-423,-4,236,0,104,0,-271,0,33,428,-238,0,-4,79,-251,0,-40,447,202,0,-16,22,-336,1,0,-97,250,0,414,327,45,0,-471,-98,172,0,455,-242,-106,0,437,-7,-213,0,-34,10,-327,1,-25,16,-199,1,10,-64,255,0,443,47,209,0,-453,-235,113,0,17,-12,-164,1,-27,-160,288,0,-335,51,276,0,-10,0,71,1,-263,-76,-292,0,-234,-459,-102,0,1,-405,255,0,8,35,194,1,-187,-472,-122,0,77,-238,-290,0,-7,34,-189,1,-43,-20,-248,1,378,-371,-8,0,5,-50,-320,1,-73,4,-246,0,-433,-6,224,0,-9,54,236,1,-44,362,-271,0,-9,-47,-311,1,64,455,-205,0,-448,259,-83,0,64,339,268,0,425,1,233,0,412,-331,-34,0,-8,-424,-237,0,-7,-416,241,0,467,182,129,0,-470,-144,160,0,407,-18,236,0,30,24,-231,1,-50,448,202,0,159,-462,159,0,-470,-177,126,0,61,8,-241,0,17,8,-151,1,52,-337,-281,0,-190,-50,-292,0,29,-419,244,0,1,-66,214,0,-16,-421,230,0,427,4,231,0,53,7,-227,1,-2,-78,-297,0,-104,1,-264,0];
+const dot=c=>{const k=document.createElement('canvas');k.width=k.height=32;const x=k.getContext('2d'),g=x.createRadialGradient(16,16,0,16,16,16);g.addColorStop(0,`rgba(${c},1)`);g.addColorStop(.28,`rgba(${c},.55)`);g.addColorStop(1,`rgba(${c},0)`);x.fillStyle=g;x.fillRect(0,0,32,32);return k};
+const dLeaf=dot('150,200,255'),dCore=dot('236,245,255');
+const JT=Array.from({length:9973},(_,k)=>{const r=Math.sin(k*127.1)*43758.5;return (r-Math.floor(r)-.5)*5.2});
+const AN=new Map();
+function drawN(cv,t,core,leaf){const x=cv.getContext('2d'),w=cv.width,s=w/1180,ca=Math.cos(t*.28),sa=Math.sin(t*.28),ct=Math.cos(.30),st=Math.sin(.30);AN.set(cv.id,{ca,sa,ct,st});x.clearRect(0,0,w,w);x.globalCompositeOperation='lighter';
+  for(let q=0,j=0;q<NP.length;q+=4)for(let r=0;r<7;r++,j+=3){const px=NP[q]+JT[j%JT.length]*r,py=NP[q+1]+JT[(j+1)%JT.length]*r,pz=NP[q+2]+JT[(j+2)%JT.length]*r,X=px*ca-py*sa,Y=px*sa+py*ca,y=pz*ct-Y*st,z=Y*ct+pz*st,c=NP[q+3],f=1500/(1500-z),tw=.72+.28*Math.sin(t*2.1+q*1.7);
+    x.globalAlpha=Math.min(1,(c?core:leaf)*tw*(.55+.45*f)*.95);const R=(c?6.6:7)*f*s*(r?.9:1.7);x.drawImage(c?dCore:dLeaf,w/2+X*f*s-R,w/2-y*f*s-R,R*2,R*2)}
+  x.globalAlpha=1;x.globalCompositeOperation='source-over'}
+
+/* 箭頭：從文字拉到八面體和葉片，會跟著模型和文字走 */
+const LP=(()=>{let b=0,m=-1e9;for(let q=0;q<NP.length;q+=4)if(!NP[q+3]){const v=NP[q]*Math.cos(.55)-NP[q+1]*Math.sin(.55)-NP[q+2]*.35;if(v>m){m=v;b=q}}return b})();
+function arrows(){const c=$('#n4').getBoundingClientRect(),o=S[i].getBoundingClientRect(),P=document.querySelectorAll('#arrow path'),w=c.width;
+  const line=(el,k,tx,ty)=>{const r=el.getBoundingClientRect(),up=r.top>ty,x0=k?r.left+r.width*.45:r.left-w*.015,y0=k?(up?r.top-w*.012:r.bottom+w*.012):r.top+r.height*.32,x1=tx,y1=ty,cx=k?x0:(x0+x1)/2,cy=k?(y0+y1)/2:y0,a=Math.atan2(y1-cy,x1-cx),h=w*.02,f=(X,Y)=>(X-o.left).toFixed(1)+' '+(Y-o.top).toFixed(1);
+    P[k].setAttribute('d',`M${f(x0,y0)}Q${f(cx,cy)} ${f(x1,y1)}M${f(x1-Math.cos(a-.45)*h,y1-Math.sin(a-.45)*h)}L${f(x1,y1)}L${f(x1-Math.cos(a+.45)*h,y1-Math.sin(a+.45)*h)}`)};
+  const q=AN.get('n4'),X=NP[LP]*q.ca-NP[LP+1]*q.sa,Y=NP[LP]*q.sa+NP[LP+1]*q.ca,y=NP[LP+2]*q.ct-Y*q.st,z=Y*q.ct+NP[LP+2]*q.st,F=1500/(1500-z)*w/1180;
+  line($('#tFol'),1,c.left+w/2+X*F+w*.012,c.top+w/2-y*F+w*.02)}
+
+/* ---- 光語言：同一個字，四種身體（俯視圖，畫法照設定圖） ---- */
+let langT=0;const BEAT=950,REST=1500,
+ BODY=[{n:0,k:.60,say:[]},{n:1,k:.60,say:[0,-1,-1,0],num:'1001'},{n:4,k:.78,say:[2,1],num:'21'},{n:16,k:1,say:[9],num:'9'}];
+function lobe(x,cx,cy,R){x.lineJoin='round';/* 四個圓的外輪廓 */const d=R*.45,r=R*.56,m=Math.acos(Math.min(1,d/r)),o=Math.PI/2+2*(Math.PI/4-0);x.beginPath();for(let q=0;q<4;q++){const a=q*Math.PI/2+Math.PI/4,ox=cx+Math.cos(a)*d*1.0,oy=cy+Math.sin(a)*d*1.0,h=Math.PI-Math.acos(Math.min(1,d*Math.SQRT1_2/r))-Math.PI/4;x.arc(ox,oy,r,a-h,a+h)}x.closePath()}
+function star(x,cx,cy,R,al){const g=x.createRadialGradient(cx,cy,0,cx,cy,R);g.addColorStop(0,`rgba(214,230,255,${al})`);g.addColorStop(1,`rgba(84,128,232,${al*.75})`);x.fillStyle=g;x.beginPath();for(let q=0;q<8;q++){const a=q*Math.PI/4,r=q%2?R*.26:R;x[q?'lineTo':'moveTo'](cx+Math.cos(a)*r,cy+Math.sin(a)*r)}x.closePath();x.fill()}
+function drawLang(now){const cv=$('#lang'),x=cv.getContext('2d'),w=cv.width,h=cv.height,col=w/4,cyc=BEAT*4+REST,tt=((now-langT)%cyc+cyc)%cyc,live=now>langT,bt=tt/BEAT,b=Math.floor(bt),ph=bt-b;x.clearRect(0,0,w,h);
+  const Rm=Math.min(col*.40,h*.37),cy=h*.385;
+  BODY.forEach((B,q)=>{const cx=col*(q+.5),R=Rm*B.k;const lit=live&&b<B.say.length?B.say[b]:-1,on=lit>=0?Math.min(1,ph/.10)*Math.max(0,1-Math.max(0,ph-.42)/.38):0;
+    star(x,cx,cy,R*.42,B.n?.95:.5);
+    for(let l=0;l<B.n;l++){const lo=B.n===1?1:.56+.44*l/(B.n-1),lw=B.n===1?R*.085:B.n===4?R*.066:R*.017;lobe(x,cx,cy,R*lo);x.lineWidth=lw;x.strokeStyle=`rgba(112,160,240,${B.n===16?.42:.40})`;x.stroke()}
+    if(on>.01){const l=lit,lo=B.n===1?1:.56+.44*l/(B.n-1);x.save();x.globalCompositeOperation='lighter';x.shadowColor='rgba(120,176,255,.95)';x.shadowBlur=R*.22;lobe(x,cx,cy,R*lo);x.lineWidth=B.n===1?R*.09:B.n===4?R*.072:R*.034;x.strokeStyle=`rgba(240,248,255,${on})`;x.stroke();x.stroke();x.restore()}
+    /* 拍子：佔了幾格就是幾拍 */
+    const tw=col*.60,s=tw/4,y=h*.93;for(let k=0;k<4;k++){const used=k<B.say.length,here=live&&used&&k===b,past=live&&used&&k<b&&b<4;x.fillStyle=here?'#f0f7ff':past?'rgba(142,192,255,.75)':used?'rgba(142,192,255,.34)':'rgba(142,192,255,.09)';x.fillRect(cx-tw/2+k*s+s*.06,y,s*.88,h*.018);if(here||past){x.font=`300 ${h*.075}px "Ioskeley Mono",monospace`;x.textAlign='center';x.fillText(B.num[k],cx-tw/2+(k+.5)*s,y-h*.03)}}
+  })}
+
+/* 說哪個字：0～15 是 16 個字根（遊戲設計交接.md 2026-11-18 定案），改數字時四種身體一起改 */
+const ROOT=['place','me','you','that','have','void','is','not','act','go','get','lose','sky','ground','food','danger'];let word=9;
+$('#wheel').innerHTML='<div>'+ROOT.map((_,k)=>`<i>${k}</i>`).join('')+'</div>';$('#codes').innerHTML=ROOT.map((m,k)=>`<button data-k="${k}"><b>${k}</b>${m}</button>`).join('');
+function setWord(k,quiet){k=(k+16)%16;const same=k===word;word=k;BODY[1].say=[8,4,2,1].map(v=>k&v?0:-1);BODY[1].num=k.toString(2).padStart(4,'0');BODY[2].say=[k>>2,k&3];BODY[2].num=k.toString(4).padStart(2,'0');BODY[3].say=[k];BODY[3].num=k.toString(16).toUpperCase();
+  $('#wheel div').style.transform=`translateY(calc(var(--u)*${4.2-4.2*k}))`;$('#wheel').setAttribute('aria-valuenow',k);$('#mean').textContent=ROOT[k];document.querySelectorAll('#codes button').forEach((b,n)=>b.classList.toggle('on',n===k));if(!quiet&&!same){langT=performance.now()+420;dispatchEvent(new Event('langword'))}}
+{const el=$('#wheel');let acc=0,y0=null;const lim=k=>Math.max(0,Math.min(15,k));
+  $('#pick').addEventListener('wheel',e=>{e.preventDefault();e.stopPropagation();acc+=e.deltaY*(e.deltaMode?30:1);if(Math.abs(acc)>=50){setWord(lim(word+Math.sign(acc)));acc=0}},{passive:false});
+  el.onpointerdown=e=>{y0=[e.clientY,word,0];el.setPointerCapture(e.pointerId)};el.onpointermove=e=>{if(!y0)return;const u=Math.min(innerWidth/100,innerHeight*1.7778/100)*4.2,d=Math.round((y0[0]-e.clientY)/u);if(d!==y0[2]){y0[2]=d;setWord(lim(y0[1]+d))}};
+  el.onpointerup=e=>{if(y0&&!y0[2]){const b=el.getBoundingClientRect(),q=(e.clientY-b.top)/b.height;if(q<.34)setWord(lim(word-1));else if(q>.66)setWord(lim(word+1))}y0=null};
+  el.onkeydown=e=>{if(e.key==='ArrowUp'||e.key==='ArrowDown'){e.preventDefault();e.stopPropagation();setWord(lim(word+(e.key==='ArrowUp'?-1:1)))}};
+  $('#codes').onclick=e=>{const b=e.target.closest('button');if(b){setWord(+b.dataset.k);b.blur()}}}
+setWord(9,true);
+
+function fit(){const r=Math.min(devicePixelRatio||1,2);for(const c of [$('#n1'),$('#n4'),$('#lang')]){c.width=Math.round(c.clientWidth*r);c.height=Math.round(c.clientHeight*r)}}
+function tick(now){requestAnimationFrame(tick);if($('#live').classList.contains('on'))return;const t=now/1000;
+  const pg=S[i].id;if(pg==='s1')drawN($('#n1'),t,1,.8);
+  if(pg==='s4'){drawN($('#n4'),(.55+.45*Math.sin(t*.22))/.28,.55,.98);arrows()}
+  if(pg==='s7')drawLang(now)}
+
+/* ---- 現場畫面、計時、快捷鍵 ---- */
+const live=$('#live'),fr=$('#live iframe');
+function enter(){if(!fr.getAttribute('src')){fr.onload=()=>{try{fr.contentWindow.addEventListener('keydown',e=>{if(e.key==='Escape')leave()})}catch(e){}};fr.src='./index.html'}live.classList.add('on');fr.focus()}
+function leave(){live.classList.remove('on');fr.onload=null;fr.removeAttribute('src');window.focus()}
+$('#go').onclick=enter;$('#back').onclick=leave;$('#prev').onclick=()=>show(i-1);$('#next').onclick=()=>show(i+1);
+let left=180,run=0;const ck=()=>$('#clock').textContent=Math.floor(left/60)+':'+String(left%60).padStart(2,'0');
+function clock(){if(run){clearInterval(run);run=0}else{if(!left)left=180;run=setInterval(()=>{if(--left<=0){left=0;clearInterval(run);run=0}ck()},1000)}ck()}
+$('#clock').onclick=clock;$('#clock').ondblclick=()=>{clearInterval(run);run=0;left=180;ck()};
+let hush;const wake=()=>{$('#bar').classList.remove('off');clearTimeout(hush);hush=setTimeout(()=>$('#bar').classList.add('off'),3500)};
+addEventListener('mousemove',wake);wake();
+addEventListener('keydown',e=>{if(e.ctrlKey||e.altKey||e.metaKey)return;const k=e.key,a=document.activeElement;if(a&&(a.isContentEditable||/^(INPUT|SELECT)$/.test(a.tagName))){if(k==='Escape')a.blur();return}
+  if(k==='e'||k==='E'){e.preventDefault();editMode();return}if(live.classList.contains('on')){if(k==='Escape')leave();return}
+  if(k==='ArrowRight'||k==='ArrowDown'||k==='PageDown'||(k===' '&&e.target.tagName!=='BUTTON')){e.preventDefault();show(i+1)}
+  else if(k==='ArrowLeft'||k==='ArrowUp'||k==='PageUp'){e.preventDefault();show(i-1)}
+  else if(k==='Home')show(0);else if(k==='End')show(N-1);else if(k>='1'&&k<='9')show(+k-1);else if(k==='0')show(9);
+  else if(k==='l'||k==='L')enter();else if(k==='t'||k==='T'){clock();wake()}
+  else if(k==='f'||k==='F')document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen().catch(()=>{})});
+let ws=0;addEventListener('wheel',e=>{const n=performance.now();if($('#ed')||live.classList.contains('on')||n-ws<1300||Math.abs(e.deltaY)<8)return;ws=n;show(i+Math.sign(e.deltaY))},{passive:true});
+
+/* ---- 編輯模式：按 E。改字、換字體、調大小、拖位置、存檔 ---- */
+const TXT='section h1,section h2,section h3,section p,figcaption,.five span,.four span,.tag,#go';
+const FONTS=[['Noto Sans TC','思源黑體'],['Noto Serif TC','思源宋體'],['LXGW WenKai TC','霞鶩文楷（像手寫的楷體）'],['Chocolate Classical Sans','朱古力黑體（復古黑體）'],['Cactus Classical Serif','仙人掌明體（復古明體）'],['Microsoft JhengHei','微軟正黑體'],['DFKai-SB','標楷體']],WEB=new Set(FONTS.slice(0,5).map(f=>f[0]));
+let dirty=false;const look=()=>getComputedStyle(document.documentElement),val=n=>look().getPropertyValue(n).trim().replace(/^"|"$/g,'');
+function setLook(n,v){const s=$('#look');s.textContent=s.textContent.replace(new RegExp('('+n+':)[^;]*;'),(_,a)=>a+(/^[\d.]+$/.test(v)?v:'"'+v.replace(/["\\;{}<>]/g,'')+'"')+';');dirty=true;
+  const f=[...new Set(['Noto Sans TC',val('--title'),val('--body')])].filter(x=>WEB.has(x));$('#gf').href='https://fonts.googleapis.com/css2?'+f.map(x=>'family='+x.replace(/ /g,'+')+(x.startsWith('Noto')?':wght@300;400;500':'')).join('&')+'&display=swap'}
+function editMode(){const old=$('#ed');if(old){old.remove();document.body.classList.remove('editing');document.querySelectorAll(TXT).forEach(x=>x.removeAttribute('contenteditable'));return}
+  document.body.classList.add('editing');document.querySelectorAll(TXT).forEach(x=>x.contentEditable='true');
+  const d=document.createElement('div');d.id='ed';const opt=c=>{const k=FONTS.some(f=>f[0]===c);return FONTS.map(f=>`<option value="${f[0]}"${f[0]===c?' selected':''}>${f[1]}</option>`).join('')+(k?'':`<option selected>${c}</option>`)+'<option value="?">電腦裡的其他字體…</option>'};
+  d.innerHTML=`<div class="grip">按住這裡可以拖開</div><label>標題字體<select data-v="--title">${opt(val('--title'))}</select></label><label>內文字體<select data-v="--body">${opt(val('--body'))}</select></label>
+<label>標題大小<input type="range" min=".7" max="1.4" step=".02" data-v="--ts" value="${val('--ts')}"></label><label>內文大小<input type="range" min=".7" max="1.5" step=".02" data-v="--bs" value="${val('--bs')}"></label>
+<label>只改選到的這一段</label><div class="row" style="margin-top:4px"><button data-s=".94">縮小</button><button data-s="1.06">放大</button></div>
+<div class="row"><button class="go" data-a="save">存檔</button><button data-a="quit">結束編輯</button></div><small>點字就能改。按住 Alt 拖曳可以移動標題和段落。改完一定要按存檔，選原本的 slides.html 覆蓋。</small>`;
+  document.body.append(d);let last=null;
+  document.querySelectorAll(TXT).forEach(x=>{x.onfocus=()=>last=x});
+  d.oninput=e=>{const n=e.target.dataset.v;if(!n||e.target.type!=='range')return;setLook(n,e.target.value)};
+  d.onchange=e=>{const s=e.target;if(s.tagName!=='SELECT')return;let v=s.value;if(v==='?'){const inp=document.createElement('input');inp.type='text';inp.placeholder='輸入字體名稱後按 Enter';s.after(inp);inp.focus();inp.onkeydown=k=>{if(k.key==='Enter'&&inp.value.trim()){setLook(s.dataset.v,inp.value.trim());s.add(new Option(inp.value.trim(),inp.value.trim(),true,true),0);inp.remove()}};return}setLook(s.dataset.v,v)};
+  d.onmousedown=e=>{if(e.target.tagName==='BUTTON')e.preventDefault()};
+  d.querySelector('.grip').onpointerdown=e=>{e.preventDefault();const r=d.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top,m=v=>{d.style.right=d.style.bottom='auto';d.style.left=v.clientX-x+'px';d.style.top=v.clientY-y+'px'},u=()=>{removeEventListener('pointermove',m);removeEventListener('pointerup',u)};addEventListener('pointermove',m);addEventListener('pointerup',u)};
+  d.onclick=e=>{const b=e.target;if(b.dataset.s&&last){const u=Math.min(innerWidth/100,innerHeight*1.7778/100);last.style.fontSize=`calc(var(--u)*${(parseFloat(getComputedStyle(last).fontSize)/u*b.dataset.s).toFixed(3)})`;dirty=true}
+    if(b.dataset.a==='save')save(b);if(b.dataset.a==='quit')editMode()}}
+$('#edit').onclick=editMode;
+addEventListener('input',e=>{if(e.target.isContentEditable)dirty=true});
+addEventListener('paste',e=>{if(e.target.closest&&e.target.closest('[contenteditable]')){e.preventDefault();document.execCommand('insertText',false,e.clipboardData.getData('text/plain'))}});
+addEventListener('click',e=>{if($('#ed')&&e.target.closest('#go')){e.stopImmediatePropagation();e.preventDefault()}},true);
+addEventListener('pointerdown',e=>{if(!$('#ed')||!e.altKey)return;const x=e.target.closest(TXT);if(!x||getComputedStyle(x).position!=='absolute')return;e.preventDefault();const r=x.getBoundingClientRect(),dx=e.clientX-r.left,dy=e.clientY-r.top,w=r.width;
+  const m=v=>{x.style.right='auto';x.style.width=Math.ceil(w)/Math.min(innerWidth/100,innerHeight*1.7778/100)>90?'':x.style.width;x.style.left=((v.clientX-dx)/innerWidth*100).toFixed(2)+'%';x.style.top=((v.clientY-dy)/innerHeight*100).toFixed(2)+'%';dirty=true},u=()=>{removeEventListener('pointermove',m);removeEventListener('pointerup',u)};addEventListener('pointermove',m);addEventListener('pointerup',u)});
+addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.isComposing&&e.target.isContentEditable){e.preventDefault();document.execCommand('insertLineBreak')}});
+addEventListener('beforeunload',e=>{if(dirty)e.preventDefault()});
+function pageHTML(){/* 把執行中的暫時狀態清掉，只留內容 */const c=document.documentElement.cloneNode(true),q=s=>c.querySelectorAll(s);
+  q('#ed').forEach(x=>x.remove());c.querySelector('body').removeAttribute('class');q('[contenteditable]').forEach(x=>x.removeAttribute('contenteditable'));
+  q('section').forEach(x=>{x.removeAttribute('class');x.removeAttribute('style')});q('#world,#spark,#thread path').forEach(x=>x.removeAttribute('style'));q('#world,#bar,#live').forEach(x=>x.removeAttribute('class'));
+  q('#thread').forEach(x=>{x.removeAttribute('width');x.removeAttribute('height')});q('#thread path,#arrow path').forEach(x=>x.removeAttribute('d'));q('canvas').forEach(x=>{x.removeAttribute('width');x.removeAttribute('height')});q('.tag').forEach(x=>{x.style.opacity='';if(!x.getAttribute('style'))x.removeAttribute('style')});
+  q('#live iframe').forEach(x=>x.removeAttribute('src'));q('#wheel,#mean,#codes').forEach(x=>x.textContent='');q('#clock').forEach(x=>x.textContent='3:00');q('#pg').forEach(x=>x.textContent='');return '<!DOCTYPE html>\n'+c.outerHTML+'\n'}
+async function save(b){const h=pageHTML(),say=t=>{b.textContent=t;setTimeout(()=>b.textContent='存檔',2200)};
+  try{if(window.showSaveFilePicker){const f=window._fh||(window._fh=await showSaveFilePicker({suggestedName:'slides.html',types:[{description:'簡報',accept:{'text/html':['.html']}}]}));const rv=t=>+((t.match(/name="rev" content="(\d+)"/)||[])[1]||0);if(rv(await(await f.getFile()).text())>rv(h)&&!confirm('這份簡報在你打開之後被改過，現在存檔會蓋掉新的內容。\n按「取消」，先把剛改的字複製起來，重新整理再貼上。\n按「確定」照樣蓋掉。'))return;const w=await f.createWritable();await w.write(h);await w.close();dirty=false;say('存好了');return}}catch(e){if(e.name==='AbortError')return;window._fh=null}
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([h],{type:'text/html'}));a.download='slides.html';a.click();dirty=false;say('已下載')}
+
+addEventListener('resize',layout);document.body.classList.add('first');layout();mark();requestAnimationFrame(tick);
+</script>
+<script src="./m5-habitat/water.js?v=2"></script>
+<script src="./m5-habitat/voice.js?v=2"></script>
+<script src="./deck-sound.js?v=2"></script>
+
+
+
+
+
+</body></html>
