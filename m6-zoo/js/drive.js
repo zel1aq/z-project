@@ -48,13 +48,17 @@ function drCall() {
   loSay(j, [9, 1]); if (j.n === 16) { drNote('你發光說：來'); return; }
   const L = SIM.JEL.filter(b => b !== j && loFree(b) && b.st === 'leaf' && b.n === j.n && !DR.pull.some(p => p.j === b)).sort((a, b) => drD(j, a) - drD(j, b)).slice(0, Math.max(0, 3 - DR.pull.length)), p = drP(j), R = 820 * j.k;
   const e = EYEW || [p[0], p[1] - 1, p[2]], fw = Math.atan2(p[1] - e[1], p[0] - e[0]);
-  L.forEach((b, i) => { const a = fw + [0.95, -0.95, 0.1][(DR.pull.length) % 3]; if (drD(j, b) > 5200 * Math.sqrt(j.k)) { const d = 4300 * Math.sqrt(j.k), q = [p[0] + Math.cos(a) * d, p[1] + Math.sin(a) * d, p[2] + (i - 1) * 260], w = toSW(q[0], q[1]); if (inLake(w[0], w[1])) loPut(b, q); } b._lo = true; b.dark = false; DR.pull.push({ j: b, a, R, t: 26 }); });
+  const wet = (a, d) => { const w = toSW(p[0] + Math.cos(a) * d, p[1] + Math.sin(a) * d); return inLake(w[0], w[1]); };
+  L.forEach((b, i) => { const a0 = fw + [0.95, -0.95, 0.1][(DR.pull.length) % 3]; let a = a0, d = 3600 * Math.sqrt(j.k);
+    /* 靠岸時那個方向可能是陸地，換方向、再換近一點，一定找得到水裡的位置 */
+    find: for (const m of [1, 0.7, 0.45]) for (const o of [0, 0.4, -0.4, 0.8, -0.8, 1.3, -1.3, 1.9, -1.9, 2.5, -2.5, 3.1]) if (wet(a0 + o, d * m) && wet(a0 + o, R) && !DR.pull.some(q => Math.abs(Math.atan2(Math.sin(q.a - a0 - o), Math.cos(q.a - a0 - o))) < 0.35)) { a = a0 + o; d *= m; break find; }
+    if (drD(j, b) > 3600 * Math.sqrt(j.k)) loPut(b, [p[0] + Math.cos(a) * d, p[1] + Math.sin(a) * d, p[2] + (i - 1) * 260]); b._lo = true; b.dark = false; DR.pull.push({ j: b, a, R, t: 26 }); });
   drNote(L.length || DR.pull.length ? '你發光說：來。同階的游過來了' : '附近沒有同階的水母');
 }
 /* F：旁邊有三隻同階的就融合，你留下來 */
 function drFuse() {
   const j = DR.j; if (DR.busy) return; if (j.st !== 'leaf') { drNote('沒有葉片，不能融合'); return; } if (j.n >= 16) { drNote('你已經是十六葉，不能再升階了'); return; }
-  const M = drMates(1900 * Math.sqrt(j.k)).slice(0, 3); if (M.length < 3) { drNote('還差 ' + (3 - M.length) + ' 隻同階的，按 E 叫牠們過來'); return; }
+  const M = drMates(1900 * Math.sqrt(j.k)).slice(0, 3); if (M.length < 3) { drNote(DR.pull.length >= 3 ? '牠們還在游過來，等一下再按 F' : '還差 ' + (3 - M.length) + ' 隻同階的，按 E 叫牠們過來'); return; }
   DR.busy = 1; drNote('閃三次光，表示同意', 3); const p = drP(j), R = 640 * j.k; DR.pull = DR.pull.filter(q => M.includes(q.j)); M.forEach((b, i) => { b._lo = true; let q = DR.pull.find(x => x.j === b); if (!q) DR.pull.push(q = { j: b, a: Math.atan2(drP(b)[1] - p[1], drP(b)[0] - p[0]) }); q.R = R; q.t = 20; });
   for (let r = 0; r < 3; r++) drLater(0.9 + r * 0.56, () => [j, ...M].forEach(b => loBurst(b))); drLater(2.7, () => M.forEach(b => loFlow(b, j, 2.4, 16)));
   drLater(5.4, () => { DR.busy = 0; const N = M.filter(b => b.st === 'leaf' && b.n === j.n); if (N.length < 3 || j.st !== 'leaf') return; const n0 = j.n, k0 = j.k; j.E = 1; N.forEach(b => { b.E = 0.8; }); SIM.fuse([j].concat(N)); if (j.n === n0) return; loGrow(j, k0 / j.k); for (const q of DR.pull) { q.j._lo = false; q.j.goal = null; } DR.pull = []; drHud(); DR.shot.dist = drDist(j); EX.tDist = DR.shot.dist; drNote('你升階成' + DR_NAME[j.n] + '。另外三隻變成零葉', 4.5); });
@@ -88,7 +92,7 @@ var drWorld0 = exStepWorld; exStepWorld = function(dt) {
   const ns = s0 + DR.v[0] * dt, nw = w0 + DR.v[1] * dt; if (inLake(ns, nw)) { j.s = ns; j.w = nw; if (typeof cvCollideNPC === 'function') cvCollideNPC(j); } else { j.s = s0; j.w = w0; DR.v[0] *= 0.3; DR.v[1] *= 0.3; }
   j.z = Math.max(exBedAt(j.s, j.w) + 420 * (j.k || 1), Math.min(exIceAt(j.s, j.w) - 380 * (j.k || 1), z0 + DR.v[2] * dt));
   /* 叫來的同伴圍在旁邊 */
-  for (const q of DR.pull) { q.t -= dt; const b2 = q.j; if (b2.st !== 'leaf') { q.t = 0; continue; } const t = [p[0] + Math.cos(q.a) * q.R, p[1] + Math.sin(q.a) * q.R], w = toSW(t[0], t[1]), ds = w[0] - b2.s, dw = w[1] - b2.w, d = Math.hypot(ds, dw), v = Math.min(0.95, d * 1.4); if (d > 1e-3) { b2.s += ds / d * v * dt; b2.w += dw / d * v * dt; let g = Math.atan2(dw, ds) - b2.th; g = Math.atan2(Math.sin(g), Math.cos(g)); if (d > 0.1) b2.th += g * Math.min(1, dt * 2); } b2.z += Math.max(-520, Math.min(520, (j.z - b2.z) * 1.1)) * dt; b2.v *= Math.exp(-dt * 5); b2.tgt = null; b2.goal = { k: 'drive', p: null, z: b2.z, t: 9 }; b2.safe = true; b2.wait = 0; b2.life = Math.max(b2.life, 40); b2.fuseCd = b2.eatCd = b2.infCd = 9; }
+  for (const q of DR.pull) { q.t -= dt; const b2 = q.j; if (b2.st !== 'leaf') { q.t = 0; continue; } const t = [p[0] + Math.cos(q.a) * q.R, p[1] + Math.sin(q.a) * q.R], w = toSW(t[0], t[1]), ds = w[0] - b2.s, dw = w[1] - b2.w, d = Math.hypot(ds, dw), v = Math.min(1.35, d * 1.5); if (d > 1e-3) { b2.s += ds / d * v * dt; b2.w += dw / d * v * dt; let g = Math.atan2(dw, ds) - b2.th; g = Math.atan2(Math.sin(g), Math.cos(g)); if (d > 0.1) b2.th += g * Math.min(1, dt * 2); } b2.z += Math.max(-520, Math.min(520, (j.z - b2.z) * 1.1)) * dt; b2.v *= Math.exp(-dt * 5); b2.tgt = null; b2.goal = { k: 'drive', p: null, z: b2.z, t: 9 }; b2.safe = true; b2.wait = 0; b2.life = Math.max(b2.life, 40); b2.fuseCd = b2.eatCd = b2.infCd = 9; }
   DR.pull = DR.pull.filter(q => { if (q.t > 0) return true; q.j._lo = false; q.j.safe = false; q.j.goal = null; return false; });
   DR.q = DR.q.filter(q => q[0] > DR.t || (q[1](), false)); drTouch(); drHud();
 };
