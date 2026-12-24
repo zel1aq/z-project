@@ -1,9 +1,9 @@
 /* ================= 看故事（2026-12-24 Claude Code） =================
    使用者：「覺得沒有發揮好故事的設定，要不要幫我做影片放網站上，讓人看懂故事背景」。
    按「看故事」或 V 播放影片；剛進湖時中間下方有一個提示，十四秒後自己收起來。看完或按 Esc 回到湖裡。
-   播放時湖先停下來、聲音也關掉。影片由 設計稿/影片/ 做出來，改字幕只要改那裡的 分鏡.js。
+   播放時湖先停下來、聲音也關掉。影片由 設計稿/影片/ 做出來，改字幕只要改那裡的 分鏡.js。影片只留線索，不講答案。
    接在 map.js 後面；拿掉這一行就沒有。全域名稱以 VD／vd 開頭 */
-var VD = { on: false, src: (/icecore\.html$/.test(location.pathname) ? './m6-zoo' : '.') + '/assets/icecore-story.mp4' };
+var VD = { on: false, src: (/icecore\.html$/.test(location.pathname) ? './m6-zoo' : '.') + '/assets/icecore-story.mp4?v=2' };
 (function() {
   const css = document.createElement('style');
   css.textContent = `
@@ -20,7 +20,7 @@ var VD = { on: false, src: (/icecore\.html$/.test(location.pathname) ? './m6-zoo
   const v = b.firstChild; VD.box = b; VD.v = v; VD.hi = h; let t = 0;
   ['pointerdown', 'pointerup', 'pointermove', 'click', 'wheel', 'dblclick'].forEach(k => { b.addEventListener(k, e => { e.stopPropagation(); b.classList.add('ui'); clearTimeout(t); t = setTimeout(() => b.classList.remove('ui'), 2600); }); h.addEventListener(k, e => e.stopPropagation()); });
   document.getElementById('vdX').addEventListener('click', () => vdClose()); h.addEventListener('click', () => vdOpen()); v.addEventListener('ended', () => vdClose()); v.addEventListener('error', () => { if (VD.on) vdClose(); });
-  const bar = document.getElementById('exBar'), a = document.getElementById('loBtn'); if (bar && a) { const n = document.createElement('button'); n.type = 'button'; n.className = 'exBtn'; n.id = 'vdBtn'; n.textContent = '看故事'; n.title = '兩分半的影片，從葉胞掉進湖裡講起（鍵盤 V）'; bar.insertBefore(n, a); n.addEventListener('click', e => { e.stopPropagation(); vdOpen(); }); }
+  const bar = document.getElementById('exBar'), a = document.getElementById('loBtn'); if (bar && a) { const n = document.createElement('button'); n.type = 'button'; n.className = 'exBtn'; n.id = 'vdBtn'; n.textContent = '看故事'; n.title = '兩分半的影片，從有個東西掉進湖裡講起（鍵盤 V）'; bar.insertBefore(n, a); n.addEventListener('click', e => { e.stopPropagation(); vdOpen(); }); }
   addEventListener('keydown', e => { if (e.ctrlKey || e.metaKey || e.altKey) return; if (e.code === 'KeyV' && !e.repeat && !(typeof DR !== 'undefined' && DR.j)) { VD.on ? vdClose() : vdOpen(); return; }
     if (!VD.on) return; if (e.code === 'Escape') { e.preventDefault(); vdClose(); } else if (e.code === 'Space') { e.preventDefault(); v.paused ? v.play() : v.pause(); } else if (e.code === 'ArrowLeft' || e.code === 'ArrowRight') { e.preventDefault(); v.currentTime = Math.max(0, v.currentTime + (e.code === 'ArrowLeft' ? -5 : 5)); }
     if (!/^F\d+$/.test(e.code)) e.stopImmediatePropagation(); }, true);
